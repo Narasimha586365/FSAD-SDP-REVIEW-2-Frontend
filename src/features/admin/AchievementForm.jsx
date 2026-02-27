@@ -108,11 +108,12 @@ const AchievementForm = () => {
               required
             >
               <option value="">Select Activity Type</option>
-              {activityCategories.map(cat => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.icon} {cat.name}
-                </option>
-              ))}
+              <option value="sports">⚽ Sports Competitions</option>
+              <option value="cultural">🎭 Cultural Events</option>
+              <option value="ncc">🎖️ NCC / NSS Participation</option>
+              <option value="club">🎪 Club Activities</option>
+              <option value="entrepreneurship">💡 Entrepreneurship</option>
+              <option value="others">🌟 Others</option>
             </select>
           </div>
 

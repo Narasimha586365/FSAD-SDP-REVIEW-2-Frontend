@@ -71,8 +71,18 @@ const Home = () => {
 
   return (
     <div className="home-container">
+      {/* Header Navigation */}
+      <motion.header 
+        className="home-header"
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6 }}
+      >
+        <h2 className="header-title">🎓 Student Achievement Platform</h2>
+      </motion.header>
+
       {/* Floating Background Icons */}
-      <div className="floating-icons">
+      <div className="floating-icons" style={{ display: 'none' }}>
         {floatingIcons.map((icon, index) => (
           <motion.div
             key={index}
@@ -107,37 +117,19 @@ const Home = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8 }}
       >
-        <motion.div
+        <div
           className="trophy-animation"
-          animate={{
-            y: [-15, 15, -15],
-            rotate: [-8, 8, -8]
-          }}
-          transition={{
-            duration: 4,
-            repeat: Infinity,
-            ease: 'easeInOut'
-          }}
         >
           🏆
-        </motion.div>
+        </div>
         
         <motion.h1
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.6 }}
         >
-          Student Achievement Platform
-        </motion.h1>
-        
-        <motion.p
-          className="hero-subtitle"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-        >
           Empower Your Success Beyond the Classroom
-        </motion.p>
+        </motion.h1>
 
         <motion.p
           className="hero-description"
@@ -217,59 +209,14 @@ const Home = () => {
               }}
               transition={{ duration: 0.3 }}
             >
-              <motion.div
+              <div
                 className="feature-icon"
                 style={{ background: `linear-gradient(135deg, ${feature.color}50, ${feature.color}30)` }}
-                animate={{
-                  scale: [1, 1.15, 1],
-                  rotate: [0, 8, -8, 0]
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  repeatDelay: index * 0.5
-                }}
               >
                 {feature.icon}
-              </motion.div>
+              </div>
               <h3>{feature.title}</h3>
               <p>{feature.description}</p>
-            </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Stats Section */}
-      <motion.section
-        className="stats-section"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
-      >
-        <div className="stats-grid">
-          {[
-            { icon: '👥', label: 'Active Students', value: '500+' },
-            { icon: '🏆', label: 'Achievements Recorded', value: '1,200+' },
-            { icon: '🎯', label: 'Events Tracked', value: '250+' },
-            { icon: '⭐', label: 'Awards Distributed', value: '400+' }
-          ].map((stat, index) => (
-            <motion.div
-              key={index}
-              className="stat-card"
-              initial={{ scale: 0, rotate: -180 }}
-              whileInView={{ scale: 1, rotate: 0 }}
-              viewport={{ once: true }}
-              transition={{ 
-                delay: index * 0.1,
-                type: 'spring',
-                stiffness: 200
-              }}
-              whileHover={{ scale: 1.08, rotate: 3 }}
-            >
-              <div className="stat-icon">{stat.icon}</div>
-              <div className="stat-value">{stat.value}</div>
-              <div className="stat-label">{stat.label}</div>
             </motion.div>
           ))}
         </div>
@@ -323,16 +270,8 @@ const Home = () => {
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
       >
-        <motion.div
+        <div
           className="cta-content"
-          animate={{
-            boxShadow: [
-              '0 0 30px rgba(102, 126, 234, 0.3)',
-              '0 0 60px rgba(102, 126, 234, 0.6)',
-              '0 0 30px rgba(102, 126, 234, 0.3)'
-            ]
-          }}
-          transition={{ duration: 3, repeat: Infinity }}
         >
           <h2>Ready to Showcase Your Achievements? 🚀</h2>
           <p>Join hundreds of students building their digital success portfolio</p>
@@ -344,7 +283,7 @@ const Home = () => {
           >
             Get Started Now 🎉
           </motion.button>
-        </motion.div>
+        </div>
       </motion.section>
 
       {/* Footer */}
@@ -364,7 +303,7 @@ const Home = () => {
           </div>
           <div className="footer-section">
             <h4>Contact</h4>
-            <p>sdp28@gmail.com</p>
+            <p>2400030764@kluniversity.in</p>
             
           </div>
         </div>

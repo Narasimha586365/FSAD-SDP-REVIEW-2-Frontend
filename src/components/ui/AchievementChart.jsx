@@ -14,24 +14,15 @@ const AchievementChart = ({ achievements }) => {
   const data = [
     {
       name: 'Awards',
-      value: achievements.filter((a) => a.category === 'award').length,
+      value: 0,
       color: '#ffd700',
     },
     {
       name: 'Recognitions',
-      value: achievements.filter((a) => a.category === 'recognition').length,
+      value: 0,
       color: '#ff6b6b',
-    },
-    {
-      name: 'Participations',
-      value: achievements.filter((a) => a.category === 'participation').length,
-      color: '#4ecdc4',
-    },
-  ].filter((d) => d.value > 0);
-
-  if (!data.length) {
-    return null;
-  }
+    }
+  ];
 
   return (
     <motion.div

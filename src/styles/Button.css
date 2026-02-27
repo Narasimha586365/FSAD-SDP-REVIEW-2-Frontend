@@ -29,25 +29,25 @@
 
 /* Primary Button */
 .custom-btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4fc3f7 0%, #29b6f6 100%);
   color: white;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 4px 15px rgba(79, 195, 247, 0.3);
 }
 
 .custom-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 6px 20px rgba(79, 195, 247, 0.4);
   transform: translateY(-2px);
 }
 
 /* Secondary Button */
 .custom-btn-secondary {
   background: white;
-  color: #667eea;
-  border: 2px solid #667eea;
+  color: #4fc3f7;
+  border: 2px solid #4fc3f7;
 }
 
 .custom-btn-secondary:hover:not(:disabled) {
-  background: #667eea;
+  background: #4fc3f7;
   color: white;
 }
 
@@ -78,11 +78,11 @@
 /* Dark Mode */
 body.dark-mode .custom-btn-secondary {
   background: rgba(30, 41, 59, 0.8);
-  color: #a5b4fc;
-  border-color: #667eea;
+  color: #81d4fa;
+  border-color: #4fc3f7;
 }
 
 body.dark-mode .custom-btn-secondary:hover:not(:disabled) {
-  background: #667eea;
+  background: #4fc3f7;
   color: white;
 }

@@ -6,28 +6,28 @@ const DashboardStats = ({ achievements, participations }) => {
   const stats = [
     {
       label: 'Total Achievements',
-      value: achievements.length,
+      value: 0,
       icon: '🥇',
       color: '#667eea',
       gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
     },
     {
       label: 'Awards Won',
-      value: achievements.filter(a => a.category === 'award').length,
+      value: 0,
       icon: '🥇',
       color: '#ffd700',
       gradient: 'linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)'
     },
     {
       label: 'Recognitions',
-      value: achievements.filter(a => a.category === 'recognition').length,
+      value: 0,
       icon: '⭐',
       color: '#ff6b6b',
       gradient: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)'
     },
     {
       label: 'Participations',
-      value: participations.length,
+      value: 0,
       icon: '🎯',
       color: '#4ecdc4',
       gradient: 'linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%)'

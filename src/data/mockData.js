@@ -12,9 +12,9 @@ export const activityCategories = [
 export const students = [
   {
     id: 1,
-    name: "Rahul Sharma",
-    email: "rahul@student.com",
-    password: "password123",
+    name: "Krishna",
+    email: "krishna@student.com",
+    password: "@123",
     rollNumber: "21BCE001",
     cohort: "2021-2025",
     department: "CSE",
@@ -22,43 +22,13 @@ export const students = [
   },
   {
     id: 2,
-    name: "Priya Singh",
-    email: "priya@student.com",
-    password: "password123",
+    name: "Crish",
+    email: "crish@student.com",
+    password: "@456",
     rollNumber: "21BCE002",
     cohort: "2021-2025",
     department: "ECE",
     phone: "9876543211"
-  },
-  {
-    id: 3,
-    name: "Amit Patel",
-    email: "amit@student.com",
-    password: "password123",
-    rollNumber: "21BCE003",
-    cohort: "2021-2025",
-    department: "CSE",
-    phone: "9876543212"
-  },
-  {
-    id: 4,
-    name: "Sneha Reddy",
-    email: "sneha@student.com",
-    password: "password123",
-    rollNumber: "21BCE004",
-    cohort: "2021-2025",
-    department: "IT",
-    phone: "9876543213"
-  },
-  {
-    id: 5,
-    name: "Karthik Kumar",
-    email: "karthik@student.com",
-    password: "password123",
-    rollNumber: "21BCE005",
-    cohort: "2021-2025",
-    department: "CSE",
-    phone: "9876543214"
   }
 ];
 
@@ -102,46 +72,6 @@ export const achievements = [
     description: "Won best project for IoT-based smart home automation",
     date: "2024-07-10",
     certificate: null
-  },
-  {
-    id: 5,
-    studentId: 3,
-    title: "Dean's List",
-    category: "recognition",
-    activityCategory: "academic",
-    description: "Achieved Dean's List for maintaining GPA above 9.0",
-    date: "2024-05-30",
-    certificate: null
-  },
-  {
-    id: 6,
-    studentId: 3,
-    title: "Google Code Jam Participation",
-    category: "participation",
-    activityCategory: "technical",
-    description: "Qualified for Round 2 of Google Code Jam 2024",
-    date: "2024-04-15",
-    certificate: null
-  },
-  {
-    id: 7,
-    studentId: 4,
-    title: "Cultural Fest Lead Organizer",
-    category: "participation",
-    activityCategory: "cultural",
-    description: "Led a team of 50 students in organizing annual cultural festival",
-    date: "2024-03-20",
-    certificate: null
-  },
-  {
-    id: 8,
-    studentId: 5,
-    title: "Open Source Contributor",
-    category: "recognition",
-    activityCategory: "technical",
-    description: "Contributed to 5+ open source projects on GitHub",
-    date: "2024-06-01",
-    certificate: null
   }
 ];
 
@@ -150,77 +80,44 @@ export const participations = [
     id: 1,
     studentId: 1,
     activityName: "Coding Club",
-    activityCategory: "technical",
-    role: "President",
+    activityCategory: "club",
+    role: "Member",
     duration: "1 year",
-    skills: ["Leadership", "Python", "React"],
+    skills: ["Programming", "Problem Solving", "Teamwork"],
     startDate: "2023-08-01",
     endDate: "2024-08-01"
   },
   {
     id: 2,
     studentId: 1,
-    activityName: "Tech Fest Organizing Committee",
-    activityCategory: "technical",
-    role: "Technical Head",
-    duration: "6 months",
-    skills: ["Event Management", "Team Leadership"],
-    startDate: "2024-01-01",
-    endDate: "2024-06-30"
+    activityName: "Hackathon Participation",
+    activityCategory: "club",
+    role: "Participant",
+    duration: "2 days",
+    skills: ["Innovation", "Coding", "Collaboration"],
+    startDate: "2026-03-15",
+    endDate: "2026-03-17"
   },
   {
     id: 3,
     studentId: 2,
-    activityName: "Football Team",
-    activityCategory: "sports",
-    role: "Team Captain",
-    duration: "2 years",
-    skills: ["Leadership", "Teamwork", "Strategy"],
-    startDate: "2022-08-01",
+    activityName: "Coding Club",
+    activityCategory: "club",
+    role: "Member",
+    duration: "1 year",
+    skills: ["Programming", "Problem Solving", "Teamwork"],
+    startDate: "2023-08-01",
     endDate: "2024-08-01"
   },
   {
     id: 4,
     studentId: 2,
-    activityName: "IEEE Student Chapter",
-    activityCategory: "technical",
-    role: "Volunteer",
-    duration: "1 year",
-    skills: ["Technical Writing", "Event Planning"],
-    startDate: "2023-06-01",
-    endDate: "2024-06-01"
-  },
-  {
-    id: 5,
-    studentId: 3,
-    activityName: "Competitive Programming Club",
-    activityCategory: "technical",
-    role: "Active Member",
-    duration: "3 years",
-    skills: ["Problem Solving", "Algorithms", "C++"],
-    startDate: "2021-08-01",
-    endDate: "2024-08-01"
-  },
-  {
-    id: 6,
-    studentId: 4,
-    activityName: "Dance Team",
-    activityCategory: "cultural",
-    role: "Captain",
-    duration: "2 years",
-    skills: ["Leadership", "Choreography", "Performance"],
-    startDate: "2022-08-01",
-    endDate: "2024-08-01"
-  },
-  {
-    id: 7,
-    studentId: 5,
-    activityName: "Open Source Community",
-    activityCategory: "technical",
-    role: "Contributor",
-    duration: "1.5 years",
-    skills: ["Git", "JavaScript", "Collaboration"],
-    startDate: "2023-01-01",
-    endDate: "2024-06-30"
+    activityName: "Hackathon Participation",
+    activityCategory: "club",
+    role: "Participant",
+    duration: "2 days",
+    skills: ["Innovation", "Coding", "Collaboration"],
+    startDate: "2026-03-15",
+    endDate: "2026-03-17"
   }
 ];

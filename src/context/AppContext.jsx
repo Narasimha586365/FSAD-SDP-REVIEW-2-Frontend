@@ -4,25 +4,40 @@ import { students as initialStudents, achievements as initialAchievements, parti
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('currentUser');
-    return saved ? JSON.parse(saved) : null;
-  });
+  // Clear all localStorage on app load
+  localStorage.clear();
+  
+  const [currentUser, setCurrentUser] = useState(null);
 
   const [userList, setUserList] = useState(() => {
-    const saved = localStorage.getItem('userList');
-    return saved ? JSON.parse(saved) : initialStudents;
+    return initialStudents;
   });
 
   const [achievementList, setAchievementList] = useState(() => {
-    const saved = localStorage.getItem('achievements');
-    return saved ? JSON.parse(saved) : initialAchievements;
+    return initialAchievements;
   });
 
   const [participationList, setParticipationList] = useState(() => {
-    const saved = localStorage.getItem('participations');
-    return saved ? JSON.parse(saved) : initialParticipations;
+    return initialParticipations;
   });
+
+  const [activityList, setActivityList] = useState(() => {
+    const saved = localStorage.getItem('activities');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('activities', JSON.stringify(activityList));
+  }, [activityList]);
+
+  const [enrollmentList, setEnrollmentList] = useState(() => {
+    const saved = localStorage.getItem('enrollments');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('enrollments', JSON.stringify(enrollmentList));
+  }, [enrollmentList]);
 
   useEffect(() => {
     localStorage.setItem('achievements', JSON.stringify(achievementList));
@@ -105,6 +120,24 @@ export const AppProvider = ({ children }) => {
     setParticipationList(participationList.filter(p => p.id !== id));
   };
 
+  const addEnrollment = (enrollment) => {
+    const newEnrollment = {
+      ...enrollment,
+      id: Date.now(),
+      enrolledDate: new Date().toISOString()
+    };
+    setEnrollmentList([...enrollmentList, newEnrollment]);
+  };
+
+  const addActivity = (activity) => {
+    const newActivity = {
+      ...activity,
+      id: Date.now(),
+      createdDate: new Date().toISOString()
+    };
+    setActivityList([...activityList, newActivity]);
+  };
+
   const value = {
     currentUser,
     setCurrentUser,
@@ -118,7 +151,11 @@ export const AppProvider = ({ children }) => {
     addParticipation,
     updateParticipation,
     deleteParticipation,
-    registerStudent
+    registerStudent,
+    enrollmentList,
+    addEnrollment,
+    activityList,
+    addActivity
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

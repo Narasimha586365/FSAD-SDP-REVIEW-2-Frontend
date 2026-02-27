@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { useAppContext } from '../context/AppContext';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -46,6 +45,8 @@ const Register = () => {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters';
+    } else if (!formData.password.includes('@')) {
+      newErrors.password = 'Password must contain @ symbol';
     }
     if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
@@ -89,32 +90,18 @@ const Register = () => {
     <div className="register-container">
       <ToastContainer />
       
-      <motion.button
+      <button
         className="back-to-home"
         onClick={() => navigate('/')}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
       >
         ← Back to Home
-      </motion.button>
+      </button>
 
-      <motion.div
-        className="register-card"
-        initial={{ opacity: 0, scale: 0.9, y: 30 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
+      <div className="register-card">
         <div className="register-header">
-          <motion.div
-            className="register-icon"
-            animate={{ 
-              rotate: [0, 10, -10, 0],
-              scale: [1, 1.1, 1]
-            }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
+          <div className="register-icon">
             🎓
-          </motion.div>
+          </div>
           <h1>Create Your Account</h1>
           <p>Join the Student Achievement Portal</p>
         </div>
@@ -236,21 +223,16 @@ const Register = () => {
             </div>
           </div>
 
-          <motion.button
-            type="submit"
-            className="register-btn"
-            whileHover={{ scale: 1.05, boxShadow: '0 10px 30px rgba(102, 126, 234, 0.5)' }}
-            whileTap={{ scale: 0.95 }}
-          >
+          <button type="submit" className="register-btn">
             Create Account
-          </motion.button>
+          </button>
         </form>
 
         <div className="login-link">
           Already have an account? 
           <button onClick={() => navigate('/login')}>Login here</button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

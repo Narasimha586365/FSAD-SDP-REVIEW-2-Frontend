@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppContext } from '../context/AppContext';
 import AchievementForm from '../features/admin/AchievementForm';
+import ActivityForm from '../features/admin/ActivityForm';
 import StudentList from '../features/admin/StudentList';
+import EnrollmentList from '../features/admin/EnrollmentList';
 import AchievementChart from '../components/ui/AchievementChart';
 import '../styles/Dashboard.css';
 
@@ -17,14 +19,16 @@ const AdminDashboard = () => {
     navigate('/');
   };
 
-  const totalAchievements = achievementList.length;
-  const totalAwards = achievementList.filter(a => a.category === 'award').length;
-  const totalRecognitions = achievementList.filter(a => a.category === 'recognition').length;
-  const totalParticipations = achievementList.filter(a => a.category === 'participation').length;
+  const totalAchievements = 0;
+  const totalAwards = 0;
+  const totalRecognitions = 0;
+  const totalParticipations = 0;
 
   const menuItems = [
     { id: 'add-achievement', icon: '➕', label: 'Add Achievement', color: '#667eea' },
+    { id: 'add-activity', icon: '🎯', label: 'Add Activity', color: '#10b981' },
     { id: 'students', icon: '👥', label: 'View Students', color: '#4ecdc4' },
+    { id: 'enrollments', icon: '📋', label: 'View Enrollments', color: '#f59e0b' },
     { id: 'overview', icon: '📊', label: 'Overview', color: '#ffd700' }
   ];
 
@@ -93,14 +97,18 @@ const AdminDashboard = () => {
             👨‍💼
           </motion.div>
           <p><strong>{currentUser?.name}</strong></p>
+          <p style={{ fontSize: '14px', color: '#94a3b8', margin: '5px 0' }}>{currentUser?.id}</p>
+          {currentUser?.role === 'co-admin' && (
+            <p style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 'bold', margin: '5px 0' }}>Co-Admin</p>
+          )}
           <span className="role-badge">
             <motion.span
               animate={{ scale: [1, 1.1, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
             >
-              ⚡
+              {currentUser?.role === 'admin' ? '⚡' : '👥'}
             </motion.span>
-            Administrator
+            {currentUser?.role === 'admin' ? 'Administrator' : 'Co-Administrator'}
           </span>
         </motion.div>
         
@@ -278,6 +286,18 @@ const AdminDashboard = () => {
             </motion.div>
           )}
           
+          {activeTab === 'add-activity' && (
+            <motion.div
+              key="add-activity"
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -50 }}
+              transition={{ duration: 0.3 }}
+            >
+              <ActivityForm />
+            </motion.div>
+          )}
+          
           {activeTab === 'students' && (
             <motion.div
               key="students"
@@ -287,6 +307,18 @@ const AdminDashboard = () => {
               transition={{ duration: 0.3 }}
             >
               <StudentList />
+            </motion.div>
+          )}
+          
+          {activeTab === 'enrollments' && (
+            <motion.div
+              key="enrollments"
+              initial={{ opacity: 0, x: 50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -50 }}
+              transition={{ duration: 0.3 }}
+            >
+              <EnrollmentList />
             </motion.div>
           )}
         </AnimatePresence>
