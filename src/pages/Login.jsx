@@ -9,6 +9,7 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('student');
+  const [rememberMe, setRememberMe] = useState(false);
   const [captchaInput, setCaptchaInput] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
   const { setCurrentUser, students } = useAppContext();
@@ -37,20 +38,30 @@ const Login = () => {
       return;
     }
     
-    const adminRole = validateAdmin(email, password);
-    if (adminRole) {
-      setCurrentUser(getAdminData(adminRole));
-      navigate('/admin');
-      return;
+    if (role === 'admin') {
+      const adminRole = validateAdmin(email, password);
+      if (adminRole) {
+        setCurrentUser(getAdminData(adminRole));
+        navigate('/admin');
+        return;
+      } else {
+        alert('❌ Invalid admin credentials!');
+        generateCaptcha();
+        return;
+      }
     }
     
-    const student = students.find(s => s.email === email && s.password === password);
-    if (student) {
-      setCurrentUser({ ...student, role: 'student' });
-      navigate('/student');
-    } else {
-      alert('❌ Invalid email or password!');
-      generateCaptcha();
+    if (role === 'student') {
+      const student = students.find(s => s.email === email && s.password === password);
+      if (student) {
+        setCurrentUser({ ...student, role: 'student' });
+        navigate('/student');
+        return;
+      } else {
+        alert('❌ Invalid student credentials!');
+        generateCaptcha();
+        return;
+      }
     }
   };
 
@@ -65,24 +76,25 @@ const Login = () => {
         ← Back to Home
       </button>
 
-      <div className="login-trophy">
-        🏆
-      </div>
-
       <div className="login-card">
-        <div className="login-header">
-          <div className="login-icon-group">
-            <span>🏅</span>
-            <span>🎓</span>
-            <span>⭐</span>
-          </div>
-          <h1>Welcome Back!</h1>
-          <p>Login to access your achievement portal</p>
+        <div className="role-toggle">
+          <button
+            className={`role-btn ${role === 'student' ? 'active' : ''}`}
+            onClick={() => setRole('student')}
+          >
+            Student
+          </button>
+          <button
+            className={`role-btn ${role === 'admin' ? 'active' : ''}`}
+            onClick={() => setRole('admin')}
+          >
+            Admin
+          </button>
         </div>
         
         <form onSubmit={handleLogin}>
           <div className="form-group">
-            <label>📧 Email Address</label>
+            <label>Email</label>
             <input
               type="email"
               value={email}
@@ -93,7 +105,7 @@ const Login = () => {
           </div>
 
           <div className="form-group">
-            <label>🔒 Password</label>
+            <label>Password</label>
             <input
               type="password"
               value={password}
@@ -101,6 +113,20 @@ const Login = () => {
               placeholder="Enter your password"
               required
             />
+          </div>
+
+          <div className="form-options">
+            <label className="remember-me">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              Remember me
+            </label>
+            <button type="button" className="forgot-password">
+              Forgot Password?
+            </button>
           </div>
           
           <div className="form-group captcha-group">
@@ -129,34 +155,9 @@ const Login = () => {
           </div>
           
           <button type="submit" className="login-btn">
-            <span>Login Now</span>
-            <span>→</span>
+            Sign In
           </button>
         </form>
-
-        <div className="register-link">
-          Don't have an account? 
-          <button onClick={() => navigate('/register')}>Register here</button>
-        </div>
-        
-        <div className="demo-credentials">
-          <div className="demo-header">
-            <span className="demo-icon">🔑</span>
-            <strong>Demo Credentials</strong>
-          </div>
-          <div className="demo-list">
-            <div className="demo-item">
-              <span className="role-badge student-badge">Student</span>
-              <span className="email">krishna@student.com</span>
-              <span className="password-hint">• @123</span>
-            </div>
-            <div className="demo-item">
-              <span className="role-badge student-badge">Student</span>
-              <span className="email">crish@student.com</span>
-              <span className="password-hint">• @456</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

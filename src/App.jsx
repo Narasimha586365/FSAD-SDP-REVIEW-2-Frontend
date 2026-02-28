@@ -53,6 +53,10 @@ function PrivateRoute({ children, role }) {
     return <Navigate to="/login" replace />;
   }
   
+  if (role === 'admin' && (currentUser.role === 'admin' || currentUser.role === 'co-admin')) {
+    return children;
+  }
+  
   if (currentUser.role !== role) {
     return <Navigate to="/login" replace />;
   }

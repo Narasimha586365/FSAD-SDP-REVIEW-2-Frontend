@@ -79,6 +79,24 @@ const Home = () => {
         transition={{ duration: 0.6 }}
       >
         <h2 className="header-title">🎓 Student Achievement Platform</h2>
+        <div className="header-buttons">
+          <motion.button
+            className="header-btn-login"
+            onClick={() => navigate('/login')}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            Login 🚀
+          </motion.button>
+          <motion.button
+            className="header-btn-register"
+            onClick={() => navigate('/register')}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            Create Account
+          </motion.button>
+        </div>
       </motion.header>
 
       {/* Floating Background Icons */}
@@ -150,31 +168,6 @@ const Home = () => {
           <span className="badge">🥇 Awards</span>
           <span className="badge">⭐ Recognition</span>
           <span className="badge">🎯 Participation</span>
-        </motion.div>
-
-        <motion.div
-          className="cta-buttons"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.8 }}
-        >
-          <motion.button
-            className="btn-primary"
-            onClick={() => navigate('/login')}
-            whileHover={{ scale: 1.08, boxShadow: '0 15px 50px rgba(102, 126, 234, 0.4)' }}
-            whileTap={{ scale: 0.95 }}
-          >
-            Login 🚀
-          </motion.button>
-          
-          <motion.button
-            className="btn-secondary"
-            onClick={() => navigate('/register')}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            Create Account
-          </motion.button>
         </motion.div>
       </motion.section>
 

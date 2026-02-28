@@ -2,7 +2,7 @@
 // Passwords are hashed for security
 const ADMIN_CREDENTIALS = {
   email: '2400030764@kluniversity.in',
-  passwordHash: 'a123h',
+  password: 'admin@123',
   id: '2400030764',
   name: 'Admin User',
   role: 'admin'
@@ -10,23 +10,17 @@ const ADMIN_CREDENTIALS = {
 
 const CO_ADMIN_CREDENTIALS = {
   email: '2400032756@kluniversity.in',
-  passwordHash: 'a456h',
+  password: 'admin@456',
   id: '2400032756',
   name: 'Co-Admin User',
   role: 'co-admin'
 };
 
-const hashPassword = (password) => {
-  return password.replace('admin', 'a').replace('@', '') + 'h';
-};
-
 export const validateAdmin = (email, password) => {
-  const hashedInput = hashPassword(password);
-  
-  if (email === ADMIN_CREDENTIALS.email && hashedInput === ADMIN_CREDENTIALS.passwordHash) {
+  if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
     return 'admin';
   }
-  if (email === CO_ADMIN_CREDENTIALS.email && hashedInput === CO_ADMIN_CREDENTIALS.passwordHash) {
+  if (email === CO_ADMIN_CREDENTIALS.email && password === CO_ADMIN_CREDENTIALS.password) {
     return 'co-admin';
   }
   return null;
