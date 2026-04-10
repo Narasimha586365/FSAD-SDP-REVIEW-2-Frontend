@@ -1,62 +1,92 @@
-import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 const ActivityForm = () => {
-  const { addActivity } = useAppContext();
+  const { addActivity, fetchJson } = useAppContext();
+  const [categories, setCategories] = useState([]);
+  const [domains, setDomains] = useState([]);
   const [formData, setFormData] = useState({
     activityName: '',
     activityCategory: '',
+    domainId: '',
     role: '',
     duration: '',
     skills: '',
     startDate: '',
-    endDate: ''
+    endDate: '',
+    slots: 30,
   });
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+  useEffect(() => {
+    fetchJson('/categories').then((data) => setCategories(data || [])).catch(() => setCategories([]));
+  }, [fetchJson]);
+
+  useEffect(() => {
+    if (!formData.activityCategory) {
+      setDomains([]);
+      return;
+    }
+    const selectedCategory = categories.find((item) => item.activityCategory === formData.activityCategory);
+    if (!selectedCategory) {
+      setDomains([]);
+      return;
+    }
+    fetchJson(`/domains/${selectedCategory.id}`).then((data) => setDomains(data || [])).catch(() => setDomains([]));
+  }, [categories, formData.activityCategory, fetchJson]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === 'activityCategory' ? { domainId: '' } : {}),
+    }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const skillsArray = formData.skills.split(',').map((item) => item.trim()).filter(Boolean);
 
-    const skillsArray = formData.skills.split(',').map(s => s.trim()).filter(s => s);
+    try {
+      await addActivity({
+        ...formData,
+        skills: skillsArray,
+      });
 
-    addActivity({
-      ...formData,
-      skills: skillsArray
-    });
+      toast.success('Activity added successfully!', {
+        position: 'top-right',
+        autoClose: 3000,
+        theme: 'colored',
+      });
 
-    toast.success('🎉 Activity added successfully!', {
-      position: 'top-right',
-      autoClose: 3000,
-      theme: 'colored',
-    });
-
-    setFormData({
-      activityName: '',
-      activityCategory: '',
-      role: '',
-      duration: '',
-      skills: '',
-      startDate: '',
-      endDate: ''
-    });
+      setFormData({
+        activityName: '',
+        activityCategory: '',
+        domainId: '',
+        role: '',
+        duration: '',
+        skills: '',
+        startDate: '',
+        endDate: '',
+        slots: 30,
+      });
+    } catch (error) {
+      toast.error(error.message || 'Unable to add activity', {
+        position: 'top-right',
+        autoClose: 3000,
+        theme: 'colored',
+      });
+    }
   };
 
   return (
     <>
       <ToastContainer />
       <div className="form-container">
-        <h2>➕ Add New Activity</h2>
-        <p className="form-description">
-          Create activities for students to enroll in
-        </p>
+        <h2>Add New Activity</h2>
+        <p className="form-description">Create domain-based activities for students to enroll in</p>
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -66,26 +96,39 @@ const ActivityForm = () => {
               name="activityName"
               value={formData.activityName}
               onChange={handleChange}
-              placeholder="e.g., Coding Workshop"
+              placeholder="e.g., UI/UX Workshop"
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Activity Type *</label>
+            <label>Category *</label>
             <select
               name="activityCategory"
               value={formData.activityCategory}
               onChange={handleChange}
               required
             >
-              <option value="">Select Activity Type</option>
-              <option value="sports">⚽ Sports Competitions</option>
-              <option value="cultural">🎭 Cultural Events</option>
-              <option value="ncc">🏅 NCC / NSS Participation</option>
-              <option value="club">🎪 Club Activities</option>
-              <option value="entrepreneurship">💡 Entrepreneurship</option>
-              <option value="others">🌟 Others</option>
+              <option value="">Select Category</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.activityCategory}>{category.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Domain *</label>
+            <select
+              name="domainId"
+              value={formData.domainId}
+              onChange={handleChange}
+              required
+              disabled={!formData.activityCategory}
+            >
+              <option value="">Select Domain</option>
+              {domains.map((domain) => (
+                <option key={domain.id} value={domain.id}>{domain.name}</option>
+              ))}
             </select>
           </div>
 
@@ -147,9 +190,19 @@ const ActivityForm = () => {
             />
           </div>
 
-          <button type="submit" className="submit-btn">
-            ✅ Add Activity
-          </button>
+          <div className="form-group">
+            <label>Participant Limit *</label>
+            <input
+              type="number"
+              name="slots"
+              value={formData.slots}
+              onChange={handleChange}
+              min="1"
+              required
+            />
+          </div>
+
+          <button type="submit" className="submit-btn">Add Activity</button>
         </form>
       </div>
     </>

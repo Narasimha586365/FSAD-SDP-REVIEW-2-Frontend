@@ -21,3 +21,8 @@
 .dark-mode-toggle:hover {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
+
+body.dark-mode .dark-mode-toggle {
+  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+  color: #0f172a;
+}

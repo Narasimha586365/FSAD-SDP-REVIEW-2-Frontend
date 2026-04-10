@@ -14,15 +14,20 @@ const AchievementChart = ({ achievements }) => {
   const data = [
     {
       name: 'Awards',
-      value: 0,
+      value: achievements.filter(a => a.category === 'award').length,
       color: '#ffd700',
     },
     {
       name: 'Recognitions',
-      value: 0,
+      value: achievements.filter(a => a.category === 'recognition').length,
       color: '#ff6b6b',
+    },
+    {
+      name: 'Participations',
+      value: achievements.filter(a => a.category === 'participation').length,
+      color: '#4ecdc4',
     }
-  ];
+  ].filter(d => d.value > 0);
 
   return (
     <motion.div
@@ -44,7 +49,7 @@ const AchievementChart = ({ achievements }) => {
               `${name}: ${(percent * 100).toFixed(0)}%`
             }
           >
-            {data.map((entry, index) => (
+            {data.map((entry) => (
               <Cell key={entry.name} fill={entry.color} />
             ))}
           </Pie>

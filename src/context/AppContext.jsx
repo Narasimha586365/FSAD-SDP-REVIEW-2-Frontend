@@ -1,141 +1,245 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { students as initialStudents, achievements as initialAchievements, participations as initialParticipations, activityCategories } from '../data/mockData';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
+const API_BASE = 'http://localhost:8080';
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-  // Clear all localStorage on app load
-  localStorage.clear();
-  
-  const [currentUser, setCurrentUser] = useState(null);
-
-  const [userList, setUserList] = useState(() => {
-    return initialStudents;
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = localStorage.getItem('user') || sessionStorage.getItem('user');
+    return saved ? JSON.parse(saved) : null;
   });
-
-  const [achievementList, setAchievementList] = useState(() => {
-    return initialAchievements;
-  });
-
-  const [participationList, setParticipationList] = useState(() => {
-    return initialParticipations;
-  });
-
-  const [activityList, setActivityList] = useState(() => {
-    const saved = localStorage.getItem('activities');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [userList, setUserList] = useState([]);
+  const [achievementList, setAchievementList] = useState([]);
+  const [myAchievementList, setMyAchievementList] = useState([]);
+  const [participationList, setParticipationList] = useState([]);
+  const [activityList, setActivityList] = useState([]);
+  const [enrollmentList, setEnrollmentList] = useState([]);
+  const [accessSummary, setAccessSummary] = useState(null);
+  const [testAttemptList, setTestAttemptList] = useState([]);
+  const [certificateList, setCertificateList] = useState([]);
+  const [adminTestAttempts, setAdminTestAttempts] = useState([]);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState(null);
 
   useEffect(() => {
-    localStorage.setItem('activities', JSON.stringify(activityList));
-  }, [activityList]);
-
-  const [enrollmentList, setEnrollmentList] = useState(() => {
-    const saved = localStorage.getItem('enrollments');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  useEffect(() => {
-    localStorage.setItem('enrollments', JSON.stringify(enrollmentList));
-  }, [enrollmentList]);
-
-  useEffect(() => {
-    localStorage.setItem('achievements', JSON.stringify(achievementList));
-  }, [achievementList]);
-
-  useEffect(() => {
-    localStorage.setItem('participations', JSON.stringify(participationList));
-  }, [participationList]);
+    if (currentUser?.token) {
+      loadPlatformData();
+    }
+  }, [currentUser?.token]); // eslint-disable-line
 
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      const serializedUser = JSON.stringify(currentUser);
+      if (currentUser.rememberMe) {
+        localStorage.setItem('user', serializedUser);
+        localStorage.setItem('currentUser', serializedUser);
+        sessionStorage.removeItem('user');
+        sessionStorage.removeItem('currentUser');
+      } else {
+        sessionStorage.setItem('user', serializedUser);
+        sessionStorage.setItem('currentUser', serializedUser);
+        localStorage.removeItem('user');
+        localStorage.removeItem('currentUser');
+      }
     } else {
+      localStorage.removeItem('user');
       localStorage.removeItem('currentUser');
+      sessionStorage.removeItem('user');
+      sessionStorage.removeItem('currentUser');
+      setUserList([]);
+      setAchievementList([]);
+      setMyAchievementList([]);
+      setParticipationList([]);
+      setActivityList([]);
+      setEnrollmentList([]);
+      setAccessSummary(null);
+      setTestAttemptList([]);
+      setCertificateList([]);
+      setAdminTestAttempts([]);
+      setLastRefreshedAt(null);
     }
   }, [currentUser]);
 
-  useEffect(() => {
-    localStorage.setItem('userList', JSON.stringify(userList));
-  }, [userList]);
+  const fetchJson = useCallback(async (path, options = {}) => {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(currentUser?.token ? { Authorization: `Bearer ${currentUser.token}` } : {}),
+      ...(options.headers || {})
+    };
 
-  const registerStudent = (userData) => {
-    const emailExists = userList.some(user => user.email === userData.email);
-    if (emailExists) {
-      return false;
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await response.json() : await response.text();
+
+    if (!response.ok) {
+      const message = typeof data === 'string' ? data : data.message || 'Request failed';
+      if (message.toLowerCase().includes('session')) {
+        setCurrentUser(null);
+      }
+      throw new Error(message);
     }
 
-    const newStudent = {
-      id: Date.now(),
-      name: userData.name,
-      email: userData.email,
-      password: userData.password,
-      rollNumber: userData.rollNumber,
-      cohort: userData.cohort,
-      department: userData.department,
-      phone: userData.phone || '',
-      registeredDate: new Date().toISOString()
-    };
+    return data;
+  }, [currentUser?.token]);
 
-    const updatedList = [...userList, newStudent];
-    setUserList(updatedList);
-    return true;
+  const loadPlatformData = useCallback(async () => {
+    if (!currentUser?.token) return;
+
+    try {
+      if (currentUser.role === 'student') {
+        const results = await Promise.allSettled([
+          fetchJson('/activities'),
+          fetchJson('/participations/me'),
+          fetchJson('/test-attempts/me'),
+          fetchJson('/certificates/me'),
+          fetchJson(`/achievements/user/${currentUser.id}`)
+        ]);
+
+        const [activitiesResult, participationsResult, testAttemptsResult, certificatesResult, achievementsResult] = results;
+        setActivityList(activitiesResult.status === 'fulfilled' ? activitiesResult.value || [] : []);
+        setParticipationList(participationsResult.status === 'fulfilled' ? participationsResult.value || [] : []);
+        setTestAttemptList(testAttemptsResult.status === 'fulfilled' ? testAttemptsResult.value || [] : []);
+        setCertificateList(certificatesResult.status === 'fulfilled' ? certificatesResult.value || [] : []);
+        setMyAchievementList(achievementsResult.status === 'fulfilled' ? achievementsResult.value || [] : []);
+        setUserList([]);
+        setAchievementList([]);
+        setEnrollmentList([]);
+        setAccessSummary(null);
+        setAdminTestAttempts([]);
+        setLastRefreshedAt(new Date().toISOString());
+        return;
+      }
+
+      const requests = [
+        fetchJson('/students'),
+        fetchJson('/achievements'),
+        fetchJson('/activities'),
+        fetchJson('/enrollments'),
+        fetchJson('/participations'),
+        fetchJson('/admin/test-attempts')
+      ];
+
+      if (currentUser.role === 'admin') {
+        requests.push(fetchJson('/admin/access-summary'));
+      }
+
+      const results = await Promise.allSettled(requests);
+      const [studentsResult, achievementsResult, activitiesResult, enrollmentsResult, participationsResult, testAttemptsResult, summaryResult] = results;
+      setUserList(studentsResult?.status === 'fulfilled' ? studentsResult.value || [] : []);
+      setAchievementList(achievementsResult?.status === 'fulfilled' ? achievementsResult.value || [] : []);
+      setMyAchievementList([]);
+      setActivityList(activitiesResult?.status === 'fulfilled' ? activitiesResult.value || [] : []);
+      setEnrollmentList(enrollmentsResult?.status === 'fulfilled' ? enrollmentsResult.value || [] : []);
+      setParticipationList(participationsResult?.status === 'fulfilled' ? participationsResult.value || [] : []);
+      setAdminTestAttempts(testAttemptsResult?.status === 'fulfilled' ? testAttemptsResult.value || [] : []);
+      setAccessSummary(summaryResult?.status === 'fulfilled' ? summaryResult.value || null : null);
+      setTestAttemptList([]);
+      setCertificateList([]);
+      setLastRefreshedAt(new Date().toISOString());
+    } catch (error) {
+      console.error('Failed to load platform data', error);
+      throw error;
+    }
+  }, [currentUser?.id, currentUser?.role, currentUser?.token, fetchJson]);
+
+  const addAchievement = async (achievement) => {
+    await fetchJson('/achievements', {
+      method: 'POST',
+      body: JSON.stringify(achievement)
+    });
+    await loadPlatformData();
   };
 
-  const addAchievement = (achievement) => {
-    const newAchievement = { 
-      ...achievement, 
-      id: Date.now(),
-      studentId: parseInt(achievement.studentId)
-    };
-    setAchievementList([...achievementList, newAchievement]);
+  const addEnrollment = async (enrollment) => {
+    await fetchJson('/enrollments', {
+      method: 'POST',
+      body: JSON.stringify({
+        studentId: enrollment.studentId,
+        activityId: enrollment.activityId
+      })
+    });
+    await loadPlatformData();
   };
 
-  const updateAchievement = (id, updatedAchievement) => {
-    setAchievementList(
-      achievementList.map(a => a.id === id ? { ...updatedAchievement, id } : a)
-    );
+  const addActivity = async (activity) => {
+    await fetchJson('/activities', {
+      method: 'POST',
+      body: JSON.stringify({
+        activityName: activity.activityName,
+        activityCategory: activity.activityCategory,
+        domainId: Number(activity.domainId),
+        role: activity.role,
+        duration: activity.duration,
+        skills: Array.isArray(activity.skills) ? activity.skills.join(', ') : activity.skills,
+        startDate: activity.startDate,
+        endDate: activity.endDate,
+        slots: Number(activity.slots)
+      })
+    });
+    await loadPlatformData();
   };
 
-  const deleteAchievement = (id) => {
-    setAchievementList(achievementList.filter(a => a.id !== id));
+  const updateActivitySlots = async (activityId, slots) => {
+    await fetchJson('/admin/activity-slots', {
+      method: 'POST',
+      body: JSON.stringify({ activityId, slots: Number(slots) })
+    });
+    await loadPlatformData();
   };
 
-  const addParticipation = (participation) => {
-    const newParticipation = { 
-      ...participation, 
-      id: Date.now(),
-      studentId: parseInt(participation.studentId)
-    };
-    setParticipationList([...participationList, newParticipation]);
+  const grantTestAccess = async (enrollmentId) => {
+    await fetchJson('/admin/enrollments/grant-test-access', {
+      method: 'POST',
+      body: JSON.stringify({ enrollmentId })
+    });
+    await loadPlatformData();
   };
 
-  const updateParticipation = (id, updatedParticipation) => {
-    setParticipationList(
-      participationList.map(p => p.id === id ? { ...updatedParticipation, id } : p)
-    );
+  const updatePlatformLimits = async (studentLimit, coAdminLimit) => {
+    await fetchJson('/admin/limits', {
+      method: 'POST',
+      body: JSON.stringify({ studentLimit: Number(studentLimit), coAdminLimit: Number(coAdminLimit) })
+    });
+    await loadPlatformData();
   };
 
-  const deleteParticipation = (id) => {
-    setParticipationList(participationList.filter(p => p.id !== id));
+  const approveCoAdmin = async (userId) => {
+    await fetchJson('/admin/approve-coadmin', {
+      method: 'POST',
+      body: JSON.stringify({ userId })
+    });
+    await loadPlatformData();
   };
 
-  const addEnrollment = (enrollment) => {
-    const newEnrollment = {
-      ...enrollment,
-      id: Date.now(),
-      enrolledDate: new Date().toISOString()
-    };
-    setEnrollmentList([...enrollmentList, newEnrollment]);
+  const removeUser = async (userId) => {
+    await fetchJson('/admin/remove-user', {
+      method: 'POST',
+      body: JSON.stringify({ userId })
+    });
+    await loadPlatformData();
   };
 
-  const addActivity = (activity) => {
-    const newActivity = {
-      ...activity,
-      id: Date.now(),
-      createdDate: new Date().toISOString()
-    };
-    setActivityList([...activityList, newActivity]);
+  const issueAchievementForAttempt = async (payload) => {
+    await fetchJson('/admin/test-attempts/issue-achievement', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    await loadPlatformData();
+  };
+
+  const logout = async () => {
+    try {
+      if (currentUser?.token) {
+        await fetchJson('/auth/logout', { method: 'POST' });
+      }
+    } catch (error) {
+      console.error('Logout warning', error);
+    } finally {
+      setCurrentUser(null);
+    }
   };
 
   const value = {
@@ -143,19 +247,27 @@ export const AppProvider = ({ children }) => {
     setCurrentUser,
     students: userList,
     achievementList,
+    myAchievementList,
     participationList,
-    activityCategories,
     addAchievement,
-    updateAchievement,
-    deleteAchievement,
-    addParticipation,
-    updateParticipation,
-    deleteParticipation,
-    registerStudent,
     enrollmentList,
     addEnrollment,
     activityList,
-    addActivity
+    addActivity,
+    accessSummary,
+    testAttemptList,
+    certificateList,
+    adminTestAttempts,
+    lastRefreshedAt,
+    updateActivitySlots,
+    grantTestAccess,
+    updatePlatformLimits,
+    approveCoAdmin,
+    removeUser,
+    issueAchievementForAttempt,
+    refreshPlatformData: loadPlatformData,
+    fetchJson,
+    logout
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

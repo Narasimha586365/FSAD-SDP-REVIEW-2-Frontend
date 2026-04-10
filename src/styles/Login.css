@@ -336,6 +336,16 @@ body.dark-mode .login-card {
   border-color: rgba(79, 195, 247, 0.5);
 }
 
+body.dark-mode .login-container {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+}
+
+body.dark-mode .back-home-btn {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+}
+
 body.dark-mode .role-btn {
   background: rgba(79, 195, 247, 0.2);
   color: #a5b4fc;

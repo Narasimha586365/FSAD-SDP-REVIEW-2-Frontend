@@ -39,8 +39,8 @@ const StudentList = () => {
           </thead>
           <tbody>
             {filteredStudents.map(student => {
-              const achievementCount = 0;
-              const participationCount = 0;
+              const achievementCount = achievementList.filter(a => a.studentId === student.id).length;
+              const participationCount = participationList.filter(p => p.studentId === student.id).length;
               
               return (
                 <tr key={student.id}>

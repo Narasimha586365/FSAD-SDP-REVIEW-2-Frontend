@@ -1,327 +1,166 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import Swal from 'sweetalert2';
 import { useAppContext } from '../context/AppContext';
 import AchievementForm from '../features/admin/AchievementForm';
 import ActivityForm from '../features/admin/ActivityForm';
 import StudentList from '../features/admin/StudentList';
 import EnrollmentList from '../features/admin/EnrollmentList';
+import AdminAccessPanel from '../features/admin/AdminAccessPanel';
+import TestReviewPanel from '../features/admin/TestReviewPanel';
 import AchievementChart from '../components/ui/AchievementChart';
 import '../styles/Dashboard.css';
 
 const AdminDashboard = () => {
-  const [activeTab, setActiveTab] = useState('add-achievement');
-  const { currentUser, setCurrentUser, achievementList, students } = useAppContext();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { currentUser, achievementList, students, accessSummary, logout, refreshPlatformData } = useAppContext();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    setCurrentUser(null);
+  useEffect(() => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
+    refreshPlatformData();
+    const intervalId = setInterval(() => {
+      refreshPlatformData();
+    }, 15000);
+    return () => clearInterval(intervalId);
+  }, [currentUser, navigate, refreshPlatformData]);
+
+  useEffect(() => {
+    if (currentUser?.role === 'admin' && accessSummary?.pendingCoAdminCount > 0) {
+      Swal.fire(
+        'Pending Co-Admin Requests',
+        `${accessSummary.pendingCoAdminCount} co-admin request(s) are waiting for approval in Access Management.`,
+        'info'
+      );
+    }
+  }, [currentUser?.role, accessSummary?.pendingCoAdminCount]);
+
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
-  const totalAchievements = 0;
-  const totalAwards = 0;
-  const totalRecognitions = 0;
-  const totalParticipations = 0;
+  const handleRefresh = async () => {
+    try {
+      setIsRefreshing(true);
+      await refreshPlatformData();
+      Swal.fire('Updated', 'Admin portal data refreshed successfully.', 'success');
+    } catch (error) {
+      Swal.fire('Refresh failed', error.message || 'Unable to refresh admin data.', 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const stats = useMemo(() => ({
+    totalAchievements: achievementList.length,
+    totalAwards: achievementList.filter((item) => item.category === 'award').length,
+    totalRecognitions: achievementList.filter((item) => item.category === 'recognition').length,
+    totalParticipations: achievementList.filter((item) => item.category === 'participation').length
+  }), [achievementList]);
 
   const menuItems = [
-    { id: 'add-achievement', icon: '➕', label: 'Add Achievement', color: '#667eea' },
-    { id: 'add-activity', icon: '🎯', label: 'Add Activity', color: '#10b981' },
-    { id: 'students', icon: '👥', label: 'View Students', color: '#4ecdc4' },
-    { id: 'enrollments', icon: '📋', label: 'View Enrollments', color: '#f59e0b' },
-    { id: 'overview', icon: '📊', label: 'Overview', color: '#ffd700' }
+    { id: 'overview', label: 'Overview' },
+    { id: 'add-achievement', label: 'Add Achievement' },
+    { id: 'add-activity', label: 'Add Activity' },
+    { id: 'students', label: 'Students' },
+    { id: 'enrollments', label: 'Enrollments' },
+    { id: 'tests', label: 'Completed Tests' },
+    ...(currentUser?.role === 'admin' ? [{ id: 'access', label: 'Access Management' }] : [])
   ];
+
+  const renderTab = () => {
+    switch (activeTab) {
+      case 'add-achievement':
+        return <AchievementForm />;
+      case 'add-activity':
+        return <ActivityForm />;
+      case 'students':
+        return <StudentList />;
+      case 'enrollments':
+        return <EnrollmentList />;
+      case 'tests':
+        return <TestReviewPanel />;
+      case 'access':
+        return currentUser?.role === 'admin' ? <AdminAccessPanel /> : null;
+      default:
+        return (
+          <>
+            <div className="stats-container">
+              <div className="stat-card-admin"><h3>{stats.totalAchievements}</h3><p>Total Achievements</p></div>
+              <div className="stat-card-admin"><h3>{stats.totalAwards}</h3><p>Awards</p></div>
+              <div className="stat-card-admin"><h3>{stats.totalRecognitions}</h3><p>Recognitions</p></div>
+              <div className="stat-card-admin"><h3>{stats.totalParticipations}</h3><p>Participations</p></div>
+            </div>
+            {achievementList.length > 0 && <AchievementChart achievements={achievementList} />}
+            <div className="total-students-card">
+              <div className="students-card-content">
+                <div>
+                  <h3>{students.length}</h3>
+                  <p>Total Students Registered</p>
+                  {currentUser?.role === 'admin' && accessSummary && (
+                    <p style={{ marginTop: '10px', color: '#475569' }}>
+                      Student Limit: {accessSummary.studentCount}/{accessSummary.studentLimit} | Co-Admins: {accessSummary.coAdminCount}/{accessSummary.coAdminLimit}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        );
+    }
+  };
 
   return (
     <div className="dashboard-container">
-      {/* Animated Background Elements */}
-      <div className="dashboard-bg-elements">
-        {['🏆', '⭐', '🥇', '🎯', '✨'].map((icon, i) => (
-          <motion.div
-            key={i}
-            className="bg-float-icon"
-            initial={{ 
-              x: Math.random() * 100,
-              y: Math.random() * 100,
-              opacity: 0.1
-            }}
-            animate={{
-              y: [null, Math.random() * 200, null],
-              x: [null, Math.random() * 200, null],
-              rotate: [0, 360],
-            }}
-            transition={{
-              duration: 20 + Math.random() * 10,
-              repeat: Infinity,
-              repeatType: 'reverse'
-            }}
-          >
-            {icon}
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Sidebar */}
-      <motion.nav 
-        className="sidebar"
-        initial={{ x: -300 }}
-        animate={{ x: 0 }}
-        transition={{ type: 'spring', stiffness: 100 }}
-      >
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <h2>⚙️ Admin Panel</h2>
-        </motion.div>
-        
-        <motion.div 
-          className="profile-section"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.3 }}
-          whileHover={{ scale: 1.05 }}
-        >
-          <motion.div 
-            className="admin-avatar"
-            animate={{ 
-              boxShadow: [
-                '0 0 20px rgba(255, 215, 0, 0.5)',
-                '0 0 40px rgba(255, 215, 0, 0.8)',
-                '0 0 20px rgba(255, 215, 0, 0.5)'
-              ]
-            }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            👨‍💼
-          </motion.div>
+      <nav className="sidebar">
+        <h2>Admin Portal</h2>
+        <div className="profile-section">
+          <div className="admin-avatar">{currentUser?.name?.charAt(0)?.toUpperCase()}</div>
           <p><strong>{currentUser?.name}</strong></p>
-          <p style={{ fontSize: '14px', color: '#94a3b8', margin: '5px 0' }}>{currentUser?.id}</p>
-          {currentUser?.role === 'co-admin' && (
-            <p style={{ fontSize: '12px', color: '#fbbf24', fontWeight: 'bold', margin: '5px 0' }}>Co-Admin</p>
-          )}
+          <p style={{ fontSize: '14px', color: '#94a3b8' }}>{currentUser?.email}</p>
           <span className="role-badge">
-            <motion.span
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >
-              {currentUser?.role === 'admin' ? '⚡' : '👥'}
-            </motion.span>
             {currentUser?.role === 'admin' ? 'Administrator' : 'Co-Administrator'}
           </span>
-        </motion.div>
-        
+        </div>
+
         <ul className="sidebar-menu">
-          {menuItems.map((item, index) => (
-            <motion.li
-              key={item.id}
-              className={activeTab === item.id ? 'active' : ''}
-              onClick={() => setActiveTab(item.id)}
-              initial={{ x: -50, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ delay: 0.4 + index * 0.1 }}
-              whileHover={{ x: 10, scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              style={{
-                borderLeft: activeTab === item.id ? `4px solid ${item.color}` : '4px solid transparent'
-              }}
-            >
-              <span className="menu-icon">{item.icon}</span>
+          {menuItems.map((item) => (
+            <li key={item.id} className={activeTab === item.id ? 'active' : ''} onClick={() => setActiveTab(item.id)}>
               {item.label}
-            </motion.li>
+            </li>
           ))}
-          
-          <motion.li
-            className="logout-btn"
-            onClick={handleLogout}
-            initial={{ x: -50, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ delay: 0.7 }}
-            whileHover={{ x: 10, backgroundColor: 'rgba(231, 76, 60, 0.6)' }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <span className="menu-icon">🚪</span>
-            Logout
-          </motion.li>
+          <li className="logout-btn" onClick={handleLogout}>Logout</li>
         </ul>
-      </motion.nav>
-      
-      {/* Main Content */}
+      </nav>
+
       <div className="main-content">
-        <motion.header 
-          className="dashboard-header"
-          initial={{ y: -50, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
+        <header className="dashboard-header">
           <div className="header-content">
             <div>
-              <motion.h1
-                initial={{ x: -20 }}
-                animate={{ x: 0 }}
-                transition={{ delay: 0.6 }}
-              >
-                Welcome, {currentUser?.name}! 
-                <motion.span
-                  animate={{ rotate: [0, 20, 0] }}
-                  transition={{ duration: 0.5, delay: 1 }}
-                  style={{ display: 'inline-block', marginLeft: '10px' }}
-                >
-                  👋
-                </motion.span>
-              </motion.h1>
-              <p>Manage student achievements and records</p>
+              <h1>Welcome, {currentUser?.name}</h1>
+              <p>
+                {currentUser?.role === 'admin'
+                  ? 'Manage achievements, enrollment capacity, student limits, and co-admin approvals.'
+                  : 'Manage achievements and student activity records with co-admin permissions.'}
+              </p>
             </div>
-            <motion.div
-              className="header-trophy"
-              animate={{ 
-                y: [-5, 5, -5],
-                rotate: [-5, 5, -5]
-              }}
-              transition={{ duration: 3, repeat: Infinity }}
+            <button
+              type="button"
+              className="submit-btn"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              style={{ minWidth: '160px', opacity: isRefreshing ? 0.8 : 1 }}
             >
-              🏆
-            </motion.div>
+              {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
+            </button>
           </div>
-        </motion.header>
-        
-        <AnimatePresence mode="wait">
-          {activeTab === 'overview' && (
-            <motion.div
-              key="overview"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <div className="stats-container">
-                {[
-                  { icon: '🏆', label: 'Total Achievements', value: totalAchievements, color: '#667eea' },
-                  { icon: '🥇', label: 'Awards', value: totalAwards, color: '#ffd700' },
-                  { icon: '⭐', label: 'Recognitions', value: totalRecognitions, color: '#ff6b6b' },
-                  { icon: '🎯', label: 'Participations', value: totalParticipations, color: '#4ecdc4' }
-                ].map((stat, index) => (
-                  <motion.div
-                    key={index}
-                    className="stat-card-admin"
-                    initial={{ scale: 0, rotate: -180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ 
-                      delay: index * 0.1,
-                      type: 'spring',
-                      stiffness: 200
-                    }}
-                    whileHover={{ 
-                      y: -15, 
-                      scale: 1.05,
-                      boxShadow: `0 20px 50px ${stat.color}40`
-                    }}
-                    style={{ borderTop: `4px solid ${stat.color}` }}
-                  >
-                    <motion.span 
-                      className="stat-icon-admin"
-                      animate={{ 
-                        scale: [1, 1.2, 1],
-                        rotate: [0, 10, -10, 0]
-                      }}
-                      transition={{ 
-                        duration: 3,
-                        repeat: Infinity,
-                        delay: index * 0.5
-                      }}
-                    >
-                      {stat.icon}
-                    </motion.span>
-                    <motion.h3 
-                      style={{ color: stat.color }}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.5 + index * 0.1 }}
-                    >
-                      {stat.value}
-                    </motion.h3>
-                    <p>{stat.label}</p>
-                  </motion.div>
-                ))}
-              </div>
-              
-              {achievementList.length > 0 && (
-                <AchievementChart achievements={achievementList} />
-              )}
-
-              <motion.div
-                className="total-students-card"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.6 }}
-                whileHover={{ scale: 1.02 }}
-              >
-                <div className="students-card-content">
-                  <motion.div
-                    className="students-icon"
-                    animate={{ rotate: [0, 10, -10, 0] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                  >
-                    👥
-                  </motion.div>
-                  <div>
-                    <h3>{students.length}</h3>
-                    <p>Total Students Registered</p>
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-          
-          {activeTab === 'add-achievement' && (
-            <motion.div
-              key="add"
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-            >
-              <AchievementForm />
-            </motion.div>
-          )}
-          
-          {activeTab === 'add-activity' && (
-            <motion.div
-              key="add-activity"
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-            >
-              <ActivityForm />
-            </motion.div>
-          )}
-          
-          {activeTab === 'students' && (
-            <motion.div
-              key="students"
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-            >
-              <StudentList />
-            </motion.div>
-          )}
-          
-          {activeTab === 'enrollments' && (
-            <motion.div
-              key="enrollments"
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-            >
-              <EnrollmentList />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </header>
+        <div className="content-area">{renderTab()}</div>
       </div>
     </div>
   );

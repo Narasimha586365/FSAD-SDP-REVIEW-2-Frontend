@@ -3,9 +3,6 @@ import { motion } from 'framer-motion';
 
 const AchievementShowcase = ({ achievements }) => {
   const groupByCategory = achievements.reduce((acc, achievement) => {
-    if (achievement.category === 'award' || achievement.category === 'recognition') {
-      return acc;
-    }
     acc[achievement.category] = acc[achievement.category] || [];
     acc[achievement.category].push(achievement);
     return acc;

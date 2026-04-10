@@ -1,34 +1,26 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import '../../styles/DarkMode.css';
 
 const DarkModeToggle = () => {
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
   useEffect(() => {
-    const stored = localStorage.getItem('darkMode');
-    const isDark = stored === 'true';
-    setDarkMode(isDark);
-    if (isDark) {
-      document.body.classList.add('dark-mode');
-    }
-  }, []);
-
-  const toggleDarkMode = () => {
-    const next = !darkMode;
-    setDarkMode(next);
-    localStorage.setItem('darkMode', String(next));
-    document.body.classList.toggle('dark-mode');
-  };
+    document.body.classList.toggle('dark-mode', darkMode);
+    localStorage.setItem('darkMode', String(darkMode));
+  }, [darkMode]);
 
   return (
     <motion.button
+      type="button"
       className="dark-mode-toggle"
-      onClick={toggleDarkMode}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
+      onClick={() => setDarkMode((current) => !current)}
+      whileHover={{ scale: 1.08 }}
+      whileTap={{ scale: 0.94 }}
+      aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={darkMode ? 'Light mode' : 'Dark mode'}
     >
-      {darkMode ? '☀️' : '🌙'}
+      {darkMode ? '☀' : '🌙'}
     </motion.button>
   );
 };

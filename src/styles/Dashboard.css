@@ -1113,6 +1113,46 @@ body.dark-mode .stat-card-admin p {
   color: #cbd5e1;
 }
 
+body.dark-mode .dashboard-header p,
+body.dark-mode .category-filter-section h3,
+body.dark-mode .timeline-content h3,
+body.dark-mode .student-table td,
+body.dark-mode .form-description,
+body.dark-mode .form-group label,
+body.dark-mode .quick-stat,
+body.dark-mode .card-footer,
+body.dark-mode .achievement-card .date {
+  color: #cbd5e1;
+}
+
+body.dark-mode .timeline-content {
+  border-left-color: #38bdf8;
+}
+
+body.dark-mode .student-table {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+body.dark-mode .student-table td {
+  border-bottom-color: rgba(148, 163, 184, 0.14);
+}
+
+body.dark-mode .search-input::placeholder,
+body.dark-mode .form-group input::placeholder,
+body.dark-mode .form-group textarea::placeholder {
+  color: #94a3b8;
+}
+
+body.dark-mode .dept-badge {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: #dbeafe;
+}
+
+body.dark-mode .quick-stat {
+  background: rgba(148, 163, 184, 0.08);
+}
+
 body.dark-mode .avatar {
   box-shadow: 0 8px 25px rgba(255, 215, 0, 0.6);
 }

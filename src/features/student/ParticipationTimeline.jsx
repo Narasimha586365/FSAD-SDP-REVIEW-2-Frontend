@@ -1,62 +1,181 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
 import { useAppContext } from '../../context/AppContext';
 
+const CATEGORY_STYLES = {
+  sports: 'linear-gradient(135deg, #6f5be8 0%, #7c4dff 100%)',
+  cultural: 'linear-gradient(135deg, #ff74c8 0%, #ff5d7a 100%)',
+  ncc: 'linear-gradient(135deg, #34c8ff 0%, #14b8ff 100%)',
+  club: 'linear-gradient(135deg, #ff9b6a 0%, #ffd24d 100%)',
+  entrepreneurship: 'linear-gradient(135deg, #26de81 0%, #38efc3 100%)',
+  others: 'linear-gradient(135deg, #c66eff 0%, #54c7ff 100%)',
+};
+
+const normalizeCategoryName = (name = '') => name.toLowerCase().replace(/\s+/g, ' ').replace('ncc/nss', 'ncc / nss').trim();
+const normalizeActivityType = (value = '') => value.toLowerCase().trim();
+const optionLabel = (value = '') => {
+  if (!value) return 'Not answered';
+  return value.replace('option', 'Option ');
+};
+
 const ParticipationTimeline = ({ participations }) => {
-  const { currentUser, addEnrollment, activityList, addAchievement } = useAppContext();
+  const { currentUser, addEnrollment, activityList, fetchJson, testAttemptList, certificateList, refreshPlatformData } = useAppContext();
+  const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [enrolledActivities, setEnrolledActivities] = useState({});
-  const [completedWork, setCompletedWork] = useState({});
   const [showHistory, setShowHistory] = useState(false);
+  const [busyActivityId, setBusyActivityId] = useState(null);
+  const navigate = useNavigate();
 
-  // Combine default participations with admin-added activities
-  const allActivities = [...participations, ...activityList];
+  useEffect(() => {
+    refreshPlatformData();
+  }, [refreshPlatformData]);
 
-  const categories = [
-    { id: 'sports', label: 'Sports Competitions', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-    { id: 'cultural', label: 'Cultural Events', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-    { id: 'ncc', label: 'NCC / NSS Participation', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-    { id: 'club', label: 'Club Activities', gradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' },
-    { id: 'entrepreneurship', label: 'Entrepreneurship', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' },
-    { id: 'others', label: 'Others', gradient: 'linear-gradient(135deg, #fa8bff 0%, #2bd2ff 100%)' }
-  ];
+  useEffect(() => {
+    fetchJson('/categories')
+      .then((items) => {
+        const deduped = [];
+        const seen = new Set();
+        (items || []).forEach((category) => {
+          const key = `${category.activityCategory}-${normalizeCategoryName(category.name)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            deduped.push({
+              ...category,
+              name: normalizeCategoryName(category.name) === 'ncc / nss participation'
+                ? 'NCC / NSS Participation'
+                : category.name,
+            });
+          }
+        });
+        setCategories(deduped);
+      })
+      .catch(() => setCategories([]));
+  }, [fetchJson]);
 
-  const filteredParticipations = selectedCategory === 'all' 
-    ? allActivities 
-    : allActivities.filter(p => p.activityCategory?.toLowerCase() === selectedCategory);
+  const enrolledActivityIds = useMemo(
+    () => new Set((participations || []).map((item) => item.activityId)),
+    [participations]
+  );
 
-  const handleEnroll = (id) => {
-    setEnrolledActivities(prev => ({ ...prev, [id]: true }));
-    const activity = allActivities.find(p => p.id === id);
-    if (activity && currentUser) {
-      addEnrollment({
-        studentId: currentUser.id,
-        studentName: currentUser.name,
-        activityId: activity.id,
-        activityName: activity.activityName,
-        status: 'enrolled'
+  const visibleCertificates = useMemo(() => {
+    const issued = [...(certificateList || [])];
+    const knownModuleIds = new Set(issued.map((item) => Number(item.moduleId)));
+    (testAttemptList || [])
+      .filter((attempt) => attempt.certificateIssued && !knownModuleIds.has(Number(attempt.moduleId)))
+      .forEach((attempt) => {
+        issued.push({
+          id: attempt.certificateId || `attempt-${attempt.id}`,
+          moduleId: attempt.moduleId,
+          issuedDate: attempt.submittedAt,
+          score: attempt.score,
+          fileName: attempt.certificateFileName || `${attempt.moduleName || 'certificate'}.pdf`,
+          moduleName: attempt.moduleName,
+          domainName: attempt.domainName,
+          categoryName: attempt.categoryName,
+          achievementTitle: attempt.score >= 50 ? `${attempt.domainName} Excellence` : null,
+          resultLabel: attempt.score >= 50 ? 'PASSED' : 'NOT PASSED',
+          fallbackAttemptId: attempt.id
+        });
       });
+    return issued;
+  }, [certificateList, testAttemptList]);
+
+  const filteredActivities = selectedCategory === 'all'
+    ? activityList
+    : activityList.filter((item) => item.activityCategory?.toLowerCase() === selectedCategory);
+
+  const handleEnroll = async (activity) => {
+    try {
+      setBusyActivityId(activity.activityId);
+      await addEnrollment({ studentId: currentUser.id, activityId: activity.activityId });
+      Swal.fire('Enrolled', 'Enrollment saved successfully.', 'success');
+    } catch (error) {
+      Swal.fire('Error', error.message, 'error');
+    } finally {
+      setBusyActivityId(null);
     }
   };
 
-  const handleCompleteWork = (id) => {
-    setCompletedWork(prev => ({ ...prev, [id]: true }));
-    
-    // Automatically create achievement when work is completed
-    const activity = allActivities.find(p => p.id === id);
-    if (activity && currentUser) {
-      addAchievement({
-        studentId: currentUser.id,
-        title: `Completed ${activity.activityName}`,
-        category: 'participation',
-        activityCategory: activity.activityCategory,
-        description: `Successfully completed ${activity.activityName} activity`,
-        date: new Date().toISOString().split('T')[0]
+  const openDomains = (category) => {
+    if (!category?.id) {
+      Swal.fire('Category not found', 'This category is not ready yet. Please refresh data and try again.', 'info');
+      return;
+    }
+    navigate(`/domains/${category.id}`);
+  };
+
+  const handleReviewAttempt = async (attemptId) => {
+    try {
+      const review = await fetchJson(`/test-attempts/${attemptId}/review`);
+      const answerHtml = (review.answers || []).map((answer, index) => `
+        <div style="text-align:left; padding:12px 0; border-bottom:1px solid #e2e8f0;">
+          <div style="font-weight:700; color:#0f172a; margin-bottom:6px;">Q${index + 1}. ${answer.question}</div>
+          <div style="color:${answer.isCorrect ? '#047857' : '#b91c1c'}; font-weight:600;">Your Answer: ${optionLabel(answer.selectedAnswer)}</div>
+          <div style="color:#1d4ed8; font-weight:600;">Correct Answer: ${optionLabel(answer.correctAnswer)}</div>
+        </div>
+      `).join('');
+      Swal.fire({
+        title: `${review.domainName} Review`,
+        html: `
+          <div style="text-align:left;">
+            <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#eff6ff;">
+              <div><strong>Category:</strong> ${review.categoryName}</div>
+              <div><strong>Score:</strong> ${review.score}%</div>
+              <div><strong>Status:</strong> ${review.resultLabel}</div>
+              <div><strong>Correct Answers:</strong> ${review.correctAnswers} / ${review.totalQuestions}</div>
+            </div>
+            ${answerHtml}
+          </div>
+        `,
+        width: 900,
+        confirmButtonText: 'Close'
       });
+    } catch (error) {
+      Swal.fire('Review unavailable', error.message, 'error');
     }
   };
 
-  const downloadCertificate = (activityName) => {
-    alert(`Certificate for "${activityName}" downloaded successfully!`);
+  const openCertificate = async (certificate, mode = 'view') => {
+    try {
+      let resolvedCertificate = certificate;
+      const numericCertificateId = Number(certificate.id);
+      const hasRealCertificateId = Number.isFinite(numericCertificateId) && numericCertificateId > 0;
+
+      if (!hasRealCertificateId) {
+        resolvedCertificate = (certificateList || []).find((item) => Number(item.moduleId) === Number(certificate.moduleId));
+        if (!resolvedCertificate) {
+          const latestCertificates = await fetchJson('/certificates/me');
+          resolvedCertificate = (latestCertificates || []).find((item) => Number(item.moduleId) === Number(certificate.moduleId));
+        }
+        if (!resolvedCertificate) {
+          resolvedCertificate = await fetchJson(`/certificate/resolve?moduleId=${certificate.moduleId}`);
+        }
+        await refreshPlatformData();
+      }
+
+      if (mode === 'download') {
+        const response = await fetch(`http://localhost:8080/certificate/download?certificateId=${resolvedCertificate.id}`, {
+          headers: {
+            Authorization: `Bearer ${currentUser?.token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error('Unable to download certificate.');
+        }
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = resolvedCertificate.fileName || 'certificate.pdf';
+        link.click();
+        window.URL.revokeObjectURL(url);
+        return;
+      }
+      navigate(`/certificate/${resolvedCertificate.id}`);
+    } catch (error) {
+      Swal.fire('Certificate not ready', error.message || 'Unable to open certificate.', 'error');
+    }
   };
 
   return (
@@ -64,58 +183,47 @@ const ParticipationTimeline = ({ participations }) => {
       <div className="category-filter-section">
         <h3>Explore Various Categories of Activities</h3>
         <div className="category-buttons">
-          {categories.map(category => (
+          {categories.map((category) => (
             <button
               key={category.id}
-              className={`category-btn ${selectedCategory === category.id ? 'active' : ''}`}
-              style={{ background: category.gradient }}
-              onClick={() => setSelectedCategory(category.id)}
+              className={`category-btn ${selectedCategory === category.activityCategory ? 'active' : ''}`}
+              style={{ background: CATEGORY_STYLES[category.activityCategory] || CATEGORY_STYLES.others }}
+              onClick={() => {
+                setSelectedCategory(category.activityCategory);
+                openDomains(category);
+              }}
             >
-              {category.label}
+              {category.name}
             </button>
           ))}
         </div>
-        {selectedCategory !== 'all' && (
-          <button 
-            className="clear-filter-btn"
-            onClick={() => setSelectedCategory('all')}
-          >
-            Show All
-          </button>
-        )}
+        <button className="clear-filter-btn" onClick={() => setSelectedCategory('all')}>
+          Show All Activities
+        </button>
       </div>
-      
-      <div style={{
-        margin: '30px 0 20px 0',
-        padding: '15px',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        borderRadius: '10px',
-        textAlign: 'center'
-      }}>
-        <h2 style={{ color: 'white', margin: 0, fontSize: '24px', fontWeight: 'bold' }}>
-          🎯 Upcoming Activities
-        </h2>
+
+      <div style={{ margin: '30px 0 20px 0', padding: '15px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', borderRadius: '10px', textAlign: 'center' }}>
+        <h2 style={{ color: 'white', margin: 0, fontSize: '24px', fontWeight: 'bold' }}>Upcoming Activities</h2>
       </div>
-      
-      {filteredParticipations.length > 0 ? (
+
+      {filteredActivities.length > 0 ? (
         <div className="timeline">
-          {filteredParticipations.map(participation => (
-            <div key={participation.id} className="timeline-item">
+          {filteredActivities.map((activity) => (
+            <div key={activity.activityId} className="timeline-item">
               <div className="timeline-marker"></div>
               <div className="timeline-content">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ flex: 1 }}>
-                    <h3>{participation.activityName}</h3>
-                    <p className="role"><strong>Role:</strong> {participation.role}</p>
-                    <p className="duration">⏱️ <strong>Duration:</strong> {participation.activityName === 'Hackathon Participation' ? '2 days' : '1 month'}</p>
-                    <p className="dates">
-                      📅 {participation.activityName === 'Hackathon Participation' ? '15/3/2026 - 17/3/2026' : '15/3/2026 - 15/4/2026'}
-                    </p>
-                    {participation.skills && participation.skills.length > 0 && (
+                    <h3>{activity.activityName}</h3>
+                    <p className="role"><strong>Role:</strong> {activity.role}</p>
+                    <p className="duration"><strong>Duration:</strong> {activity.duration}</p>
+                    <p className="dates">{activity.startDate} - {activity.endDate}</p>
+                    <p><strong>Seats:</strong> {activity.enrolledCount} / {activity.slots}</p>
+                    {activity.skills?.length > 0 && (
                       <div className="skills">
                         <strong>Skills:</strong>
                         <div className="skill-tags">
-                          {participation.skills.map((skill, index) => (
+                          {activity.skills.map((skill, index) => (
                             <span key={index} className="skill-tag">{skill}</span>
                           ))}
                         </div>
@@ -123,53 +231,27 @@ const ParticipationTimeline = ({ participations }) => {
                     )}
                   </div>
                   <div style={{ marginLeft: '20px' }}>
-                    {enrolledActivities[participation.id] ? (
-                      completedWork[participation.id] ? (
-                        <div style={{
-                          padding: '10px 20px',
-                          background: '#10b981',
-                          color: 'white',
-                          borderRadius: '8px',
-                          fontWeight: 'bold',
-                          textAlign: 'center'
-                        }}>
-                          ✓ Work Completed
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => handleCompleteWork(participation.id)}
-                          style={{
-                            padding: '10px 20px',
-                            background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                            fontSize: '16px'
-                          }}
-                        >
-                          Complete Work
-                        </button>
-                      )
+                    {enrolledActivityIds.has(activity.activityId) ? (
+                      <button
+                        onClick={() => {
+                          const category = categories.find((item) => normalizeActivityType(item.activityCategory) === normalizeActivityType(activity.activityCategory));
+                          if (category) {
+                            openDomains(category);
+                          } else {
+                            Swal.fire('Category not found', 'Please refresh data and try again.', 'info');
+                          }
+                        }}
+                        style={{ padding: '10px 20px', background: '#10b981', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
+                      >
+                        Explore Domains
+                      </button>
                     ) : (
                       <button
-                        onClick={() => handleEnroll(participation.id)}
-                        style={{
-                          padding: '10px 20px',
-                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                          color: 'white',
-                          border: 'none',
-                          borderRadius: '8px',
-                          cursor: 'pointer',
-                          fontWeight: 'bold',
-                          fontSize: '16px',
-                          transition: 'transform 0.2s'
-                        }}
-                        onMouseEnter={(e) => e.target.style.transform = 'scale(1.05)'}
-                        onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
+                        onClick={() => handleEnroll(activity)}
+                        disabled={busyActivityId === activity.activityId}
+                        style={{ padding: '10px 20px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', border: 'none', borderRadius: '8px', cursor: busyActivityId === activity.activityId ? 'wait' : 'pointer', fontWeight: 'bold', opacity: busyActivityId === activity.activityId ? 0.75 : 1 }}
                       >
-                        Enroll
+                        {busyActivityId === activity.activityId ? 'Enrolling...' : 'Enroll'}
                       </button>
                     )}
                   </div>
@@ -179,95 +261,75 @@ const ParticipationTimeline = ({ participations }) => {
           ))}
         </div>
       ) : (
-        <div className="no-data">
-          <p>📭 No participation records yet.</p>
-        </div>
+        <div className="no-data"><p>No activities found.</p></div>
       )}
 
-      {/* History Section */}
       <div style={{ marginTop: '40px' }}>
         <button
           onClick={() => setShowHistory(!showHistory)}
-          style={{
-            padding: '12px 30px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            color: 'white',
-            border: 'none',
-            borderRadius: '10px',
-            cursor: 'pointer',
-            fontWeight: 'bold',
-            fontSize: '18px',
-            marginBottom: '20px'
-          }}
+          style={{ padding: '12px 30px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold', fontSize: '18px', marginBottom: '20px' }}
         >
-          {showHistory ? '▼ Hide History' : '▶ View History'}
+          {showHistory ? 'Hide Progress' : 'View Assessment Progress'}
         </button>
 
         {showHistory && (
-          <div style={{
-            background: 'white',
-            padding: '30px',
-            borderRadius: '15px',
-            boxShadow: '0 4px 15px rgba(0,0,0,0.1)'
-          }}>
-            <h3 style={{ marginBottom: '20px', fontSize: '24px' }}>📜 Participation History</h3>
-            
-            {Object.keys(enrolledActivities).length === 0 ? (
-              <p style={{ color: '#666', fontSize: '16px' }}>⚠️ You must enroll in activities to view history.</p>
+          <div style={{ background: 'white', padding: '30px', borderRadius: '15px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+            <h3 style={{ marginBottom: '20px', fontSize: '24px' }}>Assessment History</h3>
+            {(testAttemptList || []).length === 0 ? (
+              <p>No domain tests attempted yet.</p>
             ) : (
               <div>
-                {filteredParticipations.filter(p => enrolledActivities[p.id]).map(participation => (
-                  <div key={participation.id} style={{
-                    background: '#f8f9fa',
-                    padding: '20px',
-                    borderRadius: '10px',
-                    marginBottom: '15px',
-                    border: '2px solid #e0e0e0'
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <h4 style={{ margin: '0 0 10px 0', fontSize: '20px' }}>{participation.activityName}</h4>
-                        <p style={{ margin: '5px 0', color: '#666' }}>
-                          <strong>Status:</strong> {completedWork[participation.id] ? '✅ Completed' : '⏳ In Progress'}
-                        </p>
-                        <p style={{ margin: '5px 0', color: '#666' }}>
-                          <strong>Duration:</strong> 1 month (15/3/2026 - 15/4/2026)
-                        </p>
-                      </div>
-                      <div>
-                        {completedWork[participation.id] ? (
-                          <button
-                            onClick={() => downloadCertificate(participation.activityName)}
-                            style={{
-                              padding: '12px 25px',
-                              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                              color: 'white',
-                              border: 'none',
-                              borderRadius: '8px',
-                              cursor: 'pointer',
-                              fontWeight: 'bold',
-                              fontSize: '16px'
-                            }}
-                          >
-                            💾 Download Certificate
-                          </button>
-                        ) : (
-                          <div style={{
-                            padding: '12px 25px',
-                            background: '#e0e0e0',
-                            color: '#666',
-                            borderRadius: '8px',
-                            fontWeight: 'bold',
-                            fontSize: '16px'
-                          }}>
-                            🔒 Complete work first
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                {testAttemptList.map((attempt) => (
+                  <div key={attempt.id} style={{ background: '#f8f9fa', padding: '20px', borderRadius: '10px', marginBottom: '15px', border: '2px solid #e0e0e0' }}>
+                    <h4 style={{ margin: '0 0 10px 0' }}>{attempt.categoryName} - {attempt.domainName}</h4>
+                    <p><strong>Score:</strong> {attempt.score}%</p>
+                    <p><strong>Status:</strong> {attempt.resultLabel || (attempt.score >= 50 ? 'Passed' : 'Not Passed')}</p>
+                    <p><strong>Certificate:</strong> {attempt.certificateIssued ? 'Issued' : 'Pending'}</p>
+                    <button
+                      onClick={() => handleReviewAttempt(attempt.id)}
+                      style={{ padding: '10px 16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', marginTop: '8px' }}
+                    >
+                      Review Test
+                    </button>
                   </div>
                 ))}
               </div>
+            )}
+
+            <h3 style={{ margin: '30px 0 20px', fontSize: '24px' }}>Certificates</h3>
+            {visibleCertificates.length === 0 ? (
+              <p>No certificates issued yet.</p>
+            ) : (
+              <>
+                <div style={{ marginBottom: '16px', color: '#0f172a', fontWeight: 'bold' }}>
+                  {visibleCertificates.length} certificate{visibleCertificates.length > 1 ? 's' : ''} issued
+                </div>
+                {visibleCertificates.map((certificate) => (
+                <div key={certificate.id} style={{ background: '#eef6ff', padding: '16px', borderRadius: '10px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #bfdbfe' }}>
+                  <div>
+                    <strong>{certificate.achievementTitle || certificate.moduleName}</strong>
+                    <div style={{ fontSize: '13px', color: '#475569' }}>{certificate.categoryName} - {certificate.domainName} - {certificate.score}%</div>
+                    <div style={{ fontSize: '12px', color: certificate.resultLabel === 'PASSED' ? '#047857' : '#b91c1c', fontWeight: 'bold', marginTop: '4px' }}>
+                      {certificate.resultLabel}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                      onClick={() => openCertificate(certificate, 'view')}
+                      style={{ padding: '10px 16px', background: '#2563eb', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                    >
+                      View
+                    </button>
+                    <button
+                      onClick={() => openCertificate(certificate, 'download')}
+                      style={{ padding: '10px 16px', background: '#0f766e', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                    >
+                      Download
+                    </button>
+                  </div>
+                </div>
+              ))}
+              </>
             )}
           </div>
         )}

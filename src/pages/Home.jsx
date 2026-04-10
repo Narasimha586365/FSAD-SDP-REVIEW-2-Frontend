@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import '../styles/Home.css';
@@ -106,14 +106,14 @@ const Home = () => {
             key={index}
             className="floating-icon"
             initial={{ 
-              x: Math.random() * window.innerWidth,
-              y: Math.random() * window.innerHeight,
+              x: `${Math.random() * 1920}px`,
+              y: `${Math.random() * 1080}px`,
               scale: 0.5 + Math.random() * 0.5,
               opacity: 0.2 + Math.random() * 0.3
             }}
             animate={{
-              y: [null, Math.random() * window.innerHeight],
-              x: [null, Math.random() * window.innerWidth],
+              y: [`${Math.random() * 1080}px`],
+              x: [`${Math.random() * 1920}px`],
               rotate: [0, 360],
             }}
             transition={{

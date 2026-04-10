@@ -471,6 +471,30 @@ body.dark-mode .how-it-works {
   background: #0f172a;
 }
 
+body.dark-mode .home-container {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+}
+
+body.dark-mode .home-header {
+  background: rgba(15, 23, 42, 0.72);
+  border-bottom-color: rgba(148, 163, 184, 0.28);
+}
+
+body.dark-mode .header-btn-login {
+  background: #e2e8f0;
+  color: #1d4ed8;
+}
+
+body.dark-mode .header-btn-register {
+  border-color: #e2e8f0;
+  color: #e2e8f0;
+}
+
+body.dark-mode .badge {
+  background: rgba(15, 23, 42, 0.35);
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
 body.dark-mode .feature-card,
 body.dark-mode .step-card {
   background: rgba(15, 23, 42, 0.96);
@@ -487,6 +511,15 @@ body.dark-mode .step-card h4 {
 body.dark-mode .feature-card p,
 body.dark-mode .step-card p {
   color: #cbd5e1;
+}
+
+body.dark-mode .cta-content {
+  background: rgba(15, 23, 42, 0.5);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+body.dark-mode .home-footer {
+  background: rgba(2, 6, 23, 0.82);
 }
 
 /* Responsive */
