@@ -76,7 +76,7 @@ export const AppProvider = ({ children }) => {
 
     if (!response.ok) {
       const message = typeof data === 'string' ? data : data.message || 'Request failed';
-      if (message.toLowerCase().includes('session')) {
+      if (response.status === 401) {
         setCurrentUser(null);
       }
       throw new Error(message);
@@ -150,6 +150,15 @@ export const AppProvider = ({ children }) => {
       method: 'POST',
       body: JSON.stringify(achievement)
     });
+    if (currentUser?.role === 'admin' || currentUser?.role === 'co-admin') {
+      try {
+        const latestAchievements = await fetchJson('/achievements');
+        setAchievementList(latestAchievements || []);
+      } catch (error) {
+        await loadPlatformData();
+      }
+      return;
+    }
     await loadPlatformData();
   };
 

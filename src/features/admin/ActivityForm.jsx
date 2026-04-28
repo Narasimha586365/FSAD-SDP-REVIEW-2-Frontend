@@ -1,10 +1,10 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 const ActivityForm = () => {
-  const { addActivity, fetchJson } = useAppContext();
+  const { addActivity, fetchJson, activityList } = useAppContext();
   const [categories, setCategories] = useState([]);
   const [domains, setDomains] = useState([]);
   const [formData, setFormData] = useState({
@@ -204,6 +204,49 @@ const ActivityForm = () => {
 
           <button type="submit" className="submit-btn">Add Activity</button>
         </form>
+      </div>
+
+      <div className="student-list-container" style={{ marginTop: '40px' }}>
+        <div className="list-header">
+          <h2>Added Activities</h2>
+          <p>List of all activities currently active in the platform</p>
+        </div>
+        <div className="table-wrapper">
+          <table className="student-table">
+            <thead>
+              <tr>
+                <th>Activity Name</th>
+                <th>Category</th>
+                <th>Domain</th>
+                <th>Role</th>
+                <th>Duration</th>
+                <th>Slots</th>
+                <th>Date Range</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activityList && activityList.length > 0 ? (
+                activityList.map((activity) => (
+                  <tr key={activity.activityId}>
+                    <td><strong>{activity.activityName}</strong></td>
+                    <td>{activity.activityCategory}</td>
+                    <td>{activity.domainName || 'N/A'}</td>
+                    <td>{activity.role}</td>
+                    <td>{activity.duration}</td>
+                    <td>{activity.slots}</td>
+                    <td>{activity.startDate} to {activity.endDate}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>
+                    No activities added yet
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   );

@@ -10,7 +10,7 @@ const TestPage = () => {
   const [answers, setAnswers] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
-  const { fetchJson, refreshPlatformData } = useAppContext();
+  const { fetchJson, refreshPlatformData, currentUser } = useAppContext();
 
   useEffect(() => {
     fetchJson(`/tests/${moduleId}`)
@@ -25,7 +25,8 @@ const TestPage = () => {
   };
 
   const handleSubmit = async () => {
-    const user = JSON.parse(localStorage.getItem('user'));
+    const persistedUser = localStorage.getItem('user') || sessionStorage.getItem('user');
+    const user = currentUser || (persistedUser ? JSON.parse(persistedUser) : null);
     const tests = testPayload?.questions || [];
     if (!user) {
       navigate('/login');

@@ -23,7 +23,7 @@ const ParticipationTimeline = ({ participations }) => {
   const { currentUser, addEnrollment, activityList, fetchJson, testAttemptList, certificateList, refreshPlatformData } = useAppContext();
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(true);
   const [busyActivityId, setBusyActivityId] = useState(null);
   const navigate = useNavigate();
 
@@ -56,6 +56,11 @@ const ParticipationTimeline = ({ participations }) => {
   const enrolledActivityIds = useMemo(
     () => new Set((participations || []).map((item) => item.activityId)),
     [participations]
+  );
+
+  const completedAttempts = useMemo(
+    () => (testAttemptList || []).filter((attempt) => String(attempt.status).toUpperCase() === 'COMPLETED'),
+    [testAttemptList]
   );
 
   const visibleCertificates = useMemo(() => {
@@ -275,11 +280,11 @@ const ParticipationTimeline = ({ participations }) => {
         {showHistory && (
           <div style={{ background: 'white', padding: '30px', borderRadius: '15px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <h3 style={{ marginBottom: '20px', fontSize: '24px' }}>Assessment History</h3>
-            {(testAttemptList || []).length === 0 ? (
+            {completedAttempts.length === 0 ? (
               <p>No domain tests attempted yet.</p>
             ) : (
               <div>
-                {testAttemptList.map((attempt) => (
+                {completedAttempts.map((attempt) => (
                   <div key={attempt.id} style={{ background: '#f8f9fa', padding: '20px', borderRadius: '10px', marginBottom: '15px', border: '2px solid #e0e0e0' }}>
                     <h4 style={{ margin: '0 0 10px 0' }}>{attempt.categoryName} - {attempt.domainName}</h4>
                     <p><strong>Score:</strong> {attempt.score}%</p>

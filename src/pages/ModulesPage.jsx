@@ -25,7 +25,7 @@ const ModulesPage = () => {
         {modules.map((mod) => (
           <div
             key={mod.id}
-            onClick={() => navigate(`/test/${mod.id}`)}
+            onClick={() => navigate(`/study/${mod.id}`)}
             style={{
               padding: '1.5rem 2rem',
               background: '#667eea',

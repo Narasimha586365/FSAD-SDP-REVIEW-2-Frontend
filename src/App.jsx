@@ -8,6 +8,7 @@ import ParticipationPage from './pages/ParticipationPage';
 import CategoriesPage from './pages/CategoriesPage';
 import DomainsPage from './pages/DomainsPage';
 import ModulesPage from './pages/ModulesPage';
+import StudyPage from './pages/StudyPage';
 import TestPage from './pages/TestPage';
 import CertificatePage from './pages/CertificatePage';
 import DarkModeToggle from './components/ui/DarkModeToggle';
@@ -28,6 +29,7 @@ function App() {
         <Route path="/categories" element={<PrivateRoute role="student"><CategoriesPage /></PrivateRoute>} />
         <Route path="/domains/:categoryId" element={<PrivateRoute role="student"><DomainsPage /></PrivateRoute>} />
         <Route path="/modules/:domainId" element={<PrivateRoute role="student"><ModulesPage /></PrivateRoute>} />
+        <Route path="/study/:moduleId" element={<PrivateRoute role="student"><StudyPage /></PrivateRoute>} />
         <Route path="/test/:moduleId" element={<PrivateRoute role="student"><TestPage /></PrivateRoute>} />
         <Route path="/certificate/:certificateId" element={<PrivateRoute role="student"><CertificatePage /></PrivateRoute>} />
       </Routes>
@@ -37,7 +39,9 @@ function App() {
 
 function PrivateRoute({ children, role }) {
   const { currentUser } = useAppContext();
-  const savedUser = !currentUser ? JSON.parse(localStorage.getItem('user') || 'null') : null;
+  const savedUser = !currentUser
+    ? JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null')
+    : null;
   const activeUser = currentUser || savedUser;
   
   if (!activeUser) {

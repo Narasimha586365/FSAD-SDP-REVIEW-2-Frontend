@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import CountUp from 'react-countup';
 
-const DashboardStats = ({ achievements, participations }) => {
+const DashboardStats = ({ achievements, participations, tests }) => {
   const stats = [
     {
       label: 'Total Achievements',
@@ -14,16 +14,16 @@ const DashboardStats = ({ achievements, participations }) => {
     {
       label: 'Awards Won',
       value: achievements.filter(a => a.category === 'award').length,
-      icon: '🥇',
+      icon: '🏆',
       color: '#ffd700',
       gradient: 'linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)'
     },
     {
-      label: 'Recognitions',
-      value: achievements.filter(a => a.category === 'recognition').length,
-      icon: '⭐',
-      color: '#ff6b6b',
-      gradient: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)'
+      label: 'Completed Tests',
+      value: tests ? tests.length : 0,
+      icon: '📝',
+      color: '#3b82f6',
+      gradient: 'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)'
     },
     {
       label: 'Participations',

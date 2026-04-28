@@ -14,7 +14,7 @@ import '../styles/Dashboard.css';
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const { currentUser, achievementList, students, accessSummary, logout, refreshPlatformData } = useAppContext();
+  const { currentUser, achievementList, students, accessSummary, logout, refreshPlatformData, adminTestAttempts } = useAppContext();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -60,8 +60,8 @@ const AdminDashboard = () => {
     totalAchievements: achievementList.length,
     totalAwards: achievementList.filter((item) => item.category === 'award').length,
     totalRecognitions: achievementList.filter((item) => item.category === 'recognition').length,
-    totalParticipations: achievementList.filter((item) => item.category === 'participation').length
-  }), [achievementList]);
+    totalTests: adminTestAttempts ? adminTestAttempts.length : 0
+  }), [achievementList, adminTestAttempts]);
 
   const menuItems = [
     { id: 'overview', label: 'Overview' },
@@ -94,7 +94,7 @@ const AdminDashboard = () => {
               <div className="stat-card-admin"><h3>{stats.totalAchievements}</h3><p>Total Achievements</p></div>
               <div className="stat-card-admin"><h3>{stats.totalAwards}</h3><p>Awards</p></div>
               <div className="stat-card-admin"><h3>{stats.totalRecognitions}</h3><p>Recognitions</p></div>
-              <div className="stat-card-admin"><h3>{stats.totalParticipations}</h3><p>Participations</p></div>
+              <div className="stat-card-admin"><h3>{stats.totalTests}</h3><p>Completed Tests</p></div>
             </div>
             {achievementList.length > 0 && <AchievementChart achievements={achievementList} />}
             <div className="total-students-card">

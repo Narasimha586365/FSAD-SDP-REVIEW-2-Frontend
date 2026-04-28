@@ -13,7 +13,7 @@ const activityCategories = [
 ];
 
 const AchievementForm = () => {
-  const { students, addAchievement } = useAppContext();
+  const { students, addAchievement, achievementList } = useAppContext();
   const [formData, setFormData] = useState({
     studentId: '',
     title: '',
@@ -156,6 +156,45 @@ const AchievementForm = () => {
             Add Achievement
           </button>
         </form>
+      </div>
+
+      <div className="student-list-container" style={{ marginTop: '40px' }}>
+        <div className="list-header">
+          <h2>Added Achievements</h2>
+          <p>List of all achievements currently granted to students</p>
+        </div>
+        <div className="table-wrapper">
+          <table className="student-table">
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {achievementList && achievementList.length > 0 ? (
+                achievementList.map((achievement) => (
+                  <tr key={achievement.id}>
+                    <td><strong>{achievement.studentName || 'Unknown Student'}</strong></td>
+                    <td>{achievement.title}</td>
+                    <td><span style={{ textTransform: 'capitalize' }}>{achievement.category}</span></td>
+                    <td>{achievement.activityCategory || 'General'}</td>
+                    <td>{achievement.date}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>
+                    No achievements added yet
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   );

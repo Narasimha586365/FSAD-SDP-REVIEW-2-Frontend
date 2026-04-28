@@ -119,7 +119,11 @@ const StudentDashboard = () => {
           </div>
         </motion.header>
 
-        <DashboardStats achievements={myAchievementList} participations={myParticipations} />
+        <DashboardStats 
+          achievements={myAchievementList} 
+          participations={myParticipations} 
+          tests={(testAttemptList || []).filter(a => String(a.status).toUpperCase() === 'COMPLETED')}
+        />
         {myAchievementList.length > 0 && <AchievementChart achievements={myAchievementList} />}
         <AnimatePresence mode="wait">
           <div className="content-area">

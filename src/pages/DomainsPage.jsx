@@ -16,8 +16,8 @@ const DomainsPage = () => {
   const { categoryId } = useParams();
   const [domains, setDomains] = useState([]);
   const [categoryName, setCategoryName] = useState('Domains');
-  const [categoryType, setCategoryType] = useState('others');
   const [busyDomainId, setBusyDomainId] = useState(null);
+  const [isDarkMode, setIsDarkMode] = useState(() => document.body.classList.contains('dark-mode'));
   const navigate = useNavigate();
   const { currentUser, fetchJson, addEnrollment, activityList, participationList, testAttemptList, refreshPlatformData } = useAppContext();
   const currentUserId = Number(currentUser?.id);
@@ -28,13 +28,6 @@ const DomainsPage = () => {
         .filter((item) => Number(item.studentId) === currentUserId)
         .map((item) => Number(item.domainId))
         .filter(Boolean)
-    ),
-    [currentUserId, participationList]
-  );
-
-  const categoryAccessGranted = useMemo(
-    () => (participationList || []).some(
-      (item) => Number(item.studentId) === currentUserId && item.testAccessGranted
     ),
     [currentUserId, participationList]
   );
@@ -65,7 +58,6 @@ const DomainsPage = () => {
 
         setDomains(resolvedDomains);
         setCategoryName(resolvedCategory?.name || 'Domains');
-        setCategoryType(resolvedCategory?.activityCategory || 'others');
       } catch {
         setDomains([]);
       }
@@ -73,6 +65,14 @@ const DomainsPage = () => {
 
     loadDomains();
   }, [categoryId, fetchJson]);
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setIsDarkMode(document.body.classList.contains('dark-mode'));
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   const enrollForDomain = async (domainId) => {
     if (!currentUser?.id) {
@@ -88,7 +88,7 @@ const DomainsPage = () => {
       setBusyDomainId(domainId);
       await addEnrollment({ studentId: currentUser.id, activityId: selectedActivity.activityId });
       await refreshPlatformData();
-      Swal.fire('Enrolled', 'You are enrolled for this domain. You can start the test now.', 'success');
+      Swal.fire('Enrolled', 'Enrollment completed. You can start the test now.', 'success');
     } catch (error) {
       Swal.fire('Enrollment failed', error.message, 'error');
     } finally {
@@ -97,17 +97,17 @@ const DomainsPage = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%)', padding: '32px 24px' }}>
+    <div style={{ minHeight: '100vh', background: isDarkMode ? 'linear-gradient(135deg, #0f172a 0%, #111827 100%)' : 'linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%)', padding: '32px 24px' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
         <button
           onClick={() => navigate('/participation')}
-          style={{ marginBottom: '18px', cursor: 'pointer', padding: '10px 18px', borderRadius: '12px', border: 'none', background: '#ffffff', color: '#334155', boxShadow: '0 8px 18px rgba(37,99,235,0.12)' }}
+          style={{ marginBottom: '18px', cursor: 'pointer', padding: '10px 18px', borderRadius: '12px', border: 'none', background: isDarkMode ? '#1f2937' : '#ffffff', color: isDarkMode ? '#e5e7eb' : '#334155', boxShadow: '0 8px 18px rgba(37,99,235,0.12)' }}
         >
           Back to My Participants
         </button>
 
-        <div style={{ background: 'rgba(255,255,255,0.88)', borderRadius: '24px', padding: '28px', boxShadow: '0 18px 40px rgba(59,130,246,0.12)', marginBottom: '24px' }}>
-          <h1 style={{ margin: 0, color: '#1e293b', fontSize: '34px' }}>{categoryName}</h1>
+        <div style={{ background: isDarkMode ? 'rgba(17,24,39,0.9)' : 'rgba(255,255,255,0.88)', borderRadius: '24px', padding: '28px', boxShadow: '0 18px 40px rgba(59,130,246,0.12)', marginBottom: '24px' }}>
+          <h1 style={{ margin: 0, color: isDarkMode ? '#f3f4f6' : '#1e293b', fontSize: '34px' }}>{categoryName}</h1>
         </div>
 
         <div style={{ background: 'linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%)', border: '1px solid #fed7aa', borderRadius: '20px', padding: '20px 22px', marginBottom: '28px', boxShadow: '0 10px 24px rgba(249,115,22,0.12)' }}>
@@ -118,7 +118,7 @@ const DomainsPage = () => {
         </div>
 
         {domains.length === 0 ? (
-          <div style={{ background: '#ffffff', borderRadius: '24px', padding: '36px', textAlign: 'center', color: '#475569', boxShadow: '0 18px 40px rgba(59,130,246,0.12)' }}>
+          <div style={{ background: isDarkMode ? '#1f2937' : '#ffffff', borderRadius: '24px', padding: '36px', textAlign: 'center', color: isDarkMode ? '#d1d5db' : '#475569', boxShadow: '0 18px 40px rgba(59,130,246,0.12)' }}>
             No domains found.
           </div>
         ) : (
@@ -126,15 +126,27 @@ const DomainsPage = () => {
             {domains.map((domain, index) => (
               (() => {
                 const linkedActivity = (activityList || []).find((item) => Number(item.domainId) === Number(domain.id));
-                const isEnrolled = enrolledDomainIds.has(Number(domain.id));
-                const canStartTest = isEnrolled || categoryAccessGranted;
-                const domainAttempts = (testAttemptList || []).filter((attempt) => Number(attempt.moduleId) === Number(domain.moduleId));
-                const passedAttempt = domainAttempts.some((attempt) => Number(attempt.score) >= 50);
-                const completedAllAttempts = passedAttempt || domainAttempts.length >= 2;
-                const startLabel = completedAllAttempts ? 'Completed Test' : domainAttempts.length === 1 ? '2nd Chance Test' : 'Start Test';
+                const isEnrolled = linkedActivity ? enrolledDomainIds.has(Number(domain.id)) : false;
+                const completedDomainAttempts = (testAttemptList || []).filter(
+                  (attempt) =>
+                    Number(attempt.moduleId) === Number(domain.moduleId)
+                    && String(attempt.status).toUpperCase() === 'COMPLETED'
+                );
+                const passedAttempt = completedDomainAttempts.some((attempt) => Number(attempt.score) >= 50);
+                const completedAllAttempts = passedAttempt || completedDomainAttempts.length >= 2;
+                const startLabel = completedAllAttempts
+                  ? 'Completed Test'
+                  : completedDomainAttempts.length === 1
+                    ? '2nd Chance'
+                    : 'Start Test';
+
                 return (
                   <div
                     key={domain.id}
+                    onClick={() => {
+                      if (!domain.moduleId) return;
+                      navigate(`/study/${domain.moduleId}`);
+                    }}
                     style={{
                       minHeight: '156px',
                       borderRadius: '22px',
@@ -143,6 +155,7 @@ const DomainsPage = () => {
                       color: '#ffffff',
                       background: CATEGORY_COLORS[index % CATEGORY_COLORS.length],
                       boxShadow: '0 16px 34px rgba(59,130,246,0.18)',
+                      cursor: domain.moduleId ? 'pointer' : 'default'
                     }}
                   >
                     <div style={{ fontSize: '15px', opacity: 0.92, marginBottom: '22px', fontWeight: 700 }}>Domain {index + 1}</div>
@@ -152,7 +165,7 @@ const DomainsPage = () => {
                         ? `Activity: ${linkedActivity.activityName}`
                         : 'Admin has not added a domain activity yet.'}
                     </div>
-                    <div style={{ marginTop: '18px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <div style={{ marginTop: '18px', display: 'flex', gap: '10px', flexWrap: 'wrap' }} onClick={(event) => event.stopPropagation()}>
                       <button
                         type="button"
                         onClick={() => enrollForDomain(domain.id)}
@@ -177,22 +190,26 @@ const DomainsPage = () => {
                             Swal.fire('Completed Test', 'You have already completed the available test chances for this domain.', 'info');
                             return;
                           }
-                          if (!canStartTest) {
+                          if (!domain.moduleId) {
+                            Swal.fire('Module unavailable', 'Study module is not ready for this domain yet.', 'warning');
+                            return;
+                          }
+                          if (!isEnrolled) {
                             Swal.fire('Access Required', 'Please enroll for this domain activity first.', 'warning');
                             return;
                           }
-                          navigate(domain.moduleId ? `/test/${domain.moduleId}` : `/modules/${domain.id}`);
+                          navigate(`/test/${domain.moduleId}`);
                         }}
-                        disabled={completedAllAttempts || (!linkedActivity && !categoryAccessGranted)}
+                        disabled={completedAllAttempts || !domain.moduleId || !isEnrolled}
                         style={{
                           padding: '10px 16px',
                           borderRadius: '12px',
                           border: 'none',
                           background: '#ffffff',
                           color: '#1e293b',
-                          cursor: completedAllAttempts ? 'default' : linkedActivity || categoryAccessGranted ? 'pointer' : 'default',
+                          cursor: completedAllAttempts || !domain.moduleId || !isEnrolled ? 'default' : 'pointer',
                           fontWeight: 800,
-                          opacity: completedAllAttempts ? 0.8 : linkedActivity || categoryAccessGranted ? 1 : 0.75,
+                          opacity: completedAllAttempts || !domain.moduleId || !isEnrolled ? 0.75 : 1,
                         }}
                       >
                         {startLabel}

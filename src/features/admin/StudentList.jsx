@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 
 const StudentList = () => {
-  const { students, achievementList, participationList } = useAppContext();
+  const { students, achievementList, participationList, adminTestAttempts } = useAppContext();
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredStudents = students.filter(student => 
@@ -34,12 +34,14 @@ const StudentList = () => {
               <th>Department</th>
               <th>Cohort</th>
               <th>Achievements</th>
+              <th>Tests</th>
               <th>Participations</th>
             </tr>
           </thead>
           <tbody>
             {filteredStudents.map(student => {
               const achievementCount = achievementList.filter(a => a.studentId === student.id).length;
+              const testCount = adminTestAttempts ? adminTestAttempts.filter(t => t.userId === student.id).length : 0;
               const participationCount = participationList.filter(p => p.studentId === student.id).length;
               
               return (
@@ -50,6 +52,7 @@ const StudentList = () => {
                   <td><span className="dept-badge">{student.department}</span></td>
                   <td>{student.cohort}</td>
                   <td><span className="count-badge">{achievementCount}</span></td>
+                  <td><span className="count-badge">{testCount}</span></td>
                   <td><span className="count-badge">{participationCount}</span></td>
                 </tr>
               );
